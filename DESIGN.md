@@ -3,17 +3,24 @@ version: alpha
 name: Caeli
 description: The evening sky. A calm, personal place to keep your words and share them with the people you pick.
 colors:
-  daylight: "#F6F4EF"
-  daylight-raised: "#FFFFFF"
-  night: "#141A2E"
-  dusk: "#5C5F77"
-  haze: "#D9D6CE"
   vesper: "#FFB800"
   primary: "{colors.vesper}"
   vesper-deep: "#FF9900"
   on-vesper: "#141A2E"
   error: "#B3261E"
   on-error: "#FFFFFF"
+  light:
+    page: "#F6F4EF"
+    card: "#FFFFFF"
+    text: "#141A2E"
+    dusk: "#5C5F77"
+    haze: "#D9D6CE"
+  dark:
+    page: "#141A2E"
+    card: "#1C2238"
+    text: "#F6F4EF"
+    dusk: "#ABB2BF"
+    haze: "#2E3550"
 typography:
   thought-lg:
     fontFamily: Source Serif 4
@@ -58,25 +65,6 @@ spacing:
   lg: 24px
   xl: 40px
 components:
-  page:
-    backgroundColor: "{colors.daylight}"
-    textColor: "{colors.night}"
-    typography: "{typography.body-md}"
-  thought-card:
-    backgroundColor: "{colors.daylight-raised}"
-    textColor: "{colors.night}"
-    typography: "{typography.thought-md}"
-    rounded: "{rounded.md}"
-    padding: 24px
-  thought-meta:
-    textColor: "{colors.dusk}"
-    typography: "{typography.label-sm}"
-  audience-chip:
-    backgroundColor: "{colors.daylight}"
-    textColor: "{colors.dusk}"
-    typography: "{typography.label-md}"
-    rounded: "{rounded.full}"
-    padding: 4px 12px
   button-primary:
     backgroundColor: "{colors.vesper}"
     textColor: "{colors.on-vesper}"
@@ -86,24 +74,76 @@ components:
   button-primary-hover:
     backgroundColor: "{colors.vesper-deep}"
     textColor: "{colors.on-vesper}"
-  button-secondary:
-    backgroundColor: "{colors.daylight-raised}"
-    textColor: "{colors.night}"
-    typography: "{typography.label-md}"
-    rounded: "{rounded.md}"
-    padding: 8px 16px
-  reply:
-    backgroundColor: "{colors.daylight}"
-    textColor: "{colors.night}"
-    typography: "{typography.thought-md}"
-    padding: 16px
-  divider:
-    backgroundColor: "{colors.haze}"
-    height: 1px
   unread-marker:
     backgroundColor: "{colors.vesper}"
     rounded: "{rounded.full}"
     size: 8px
+  page-light:
+    backgroundColor: "{colors.light.page}"
+    textColor: "{colors.light.text}"
+    typography: "{typography.body-md}"
+  thought-card-light:
+    backgroundColor: "{colors.light.card}"
+    textColor: "{colors.light.text}"
+    typography: "{typography.thought-md}"
+    rounded: "{rounded.md}"
+    padding: 24px
+  thought-meta-light:
+    textColor: "{colors.light.dusk}"
+    typography: "{typography.label-sm}"
+  audience-chip-light:
+    backgroundColor: "{colors.light.page}"
+    textColor: "{colors.light.dusk}"
+    typography: "{typography.label-md}"
+    rounded: "{rounded.full}"
+    padding: 4px 12px
+  button-secondary-light:
+    backgroundColor: "{colors.light.card}"
+    textColor: "{colors.light.text}"
+    typography: "{typography.label-md}"
+    rounded: "{rounded.md}"
+    padding: 8px 16px
+  reply-light:
+    backgroundColor: "{colors.light.page}"
+    textColor: "{colors.light.text}"
+    typography: "{typography.thought-md}"
+    padding: 16px
+  divider-light:
+    backgroundColor: "{colors.light.haze}"
+    height: 1px
+  page-dark:
+    backgroundColor: "{colors.dark.page}"
+    textColor: "{colors.dark.text}"
+    typography: "{typography.body-md}"
+  thought-card-dark:
+    backgroundColor: "{colors.dark.card}"
+    textColor: "{colors.dark.text}"
+    typography: "{typography.thought-md}"
+    rounded: "{rounded.md}"
+    padding: 24px
+  thought-meta-dark:
+    textColor: "{colors.dark.dusk}"
+    typography: "{typography.label-sm}"
+  audience-chip-dark:
+    backgroundColor: "{colors.dark.page}"
+    textColor: "{colors.dark.dusk}"
+    typography: "{typography.label-md}"
+    rounded: "{rounded.full}"
+    padding: 4px 12px
+  button-secondary-dark:
+    backgroundColor: "{colors.dark.card}"
+    textColor: "{colors.dark.text}"
+    typography: "{typography.label-md}"
+    rounded: "{rounded.md}"
+    padding: 8px 16px
+  reply-dark:
+    backgroundColor: "{colors.dark.page}"
+    textColor: "{colors.dark.text}"
+    typography: "{typography.thought-md}"
+    padding: 16px
+  divider-dark:
+    backgroundColor: "{colors.dark.haze}"
+    height: 1px
 ---
 
 ## Overview
@@ -119,21 +159,39 @@ Andromeda site.
 
 ## Colors
 
-Daylight comes first. A dark theme can follow later by swapping `daylight`
-and `night`; vesper stays the accent in both.
+Caeli has a light theme and a dark theme, and neither comes first. Each
+person's system setting (`prefers-color-scheme`) picks one, and a setting in
+Caeli can override it. Every page and component must work in both.
 
-- **Daylight (#F6F4EF):** the warm page background, softer than white.
-- **Daylight raised (#FFFFFF):** cards that hold a thought.
-- **Night (#141A2E):** deep indigo for text, including every thought.
-- **Dusk (#5C5F77):** names, times, audiences, and other quiet details. It is
-  the secondary text color of tryandromeda.dev.
-- **Haze (#D9D6CE):** hairline borders and dividers.
+The two themes mirror each other: light is daylight with night text, dark is
+night with daylight text. Each theme defines the same five roles under
+`colors.light` and `colors.dark`.
+
+| Role | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `page` | #F6F4EF daylight | #141A2E night | Page background |
+| `card` | #FFFFFF | #1C2238 | Cards that hold a thought |
+| `text` | #141A2E night | #F6F4EF daylight | All text, including every thought |
+| `dusk` | #5C5F77 | #ABB2BF | Names, times, audiences, and other quiet details |
+| `haze` | #D9D6CE | #2E3550 | Hairline borders and dividers |
+
+Both dusks are the secondary text colors of tryandromeda.dev, from its light
+and dark themes.
+
+Shared by both themes:
+
 - **Vesper (#FFB800):** the evening star, gold from the Andromeda logo. It is
   the only color that asks for action. Vesper deep (#FF9900), the logo's
-  second gold, is its hover state.
+  second gold, is its hover state. Night text (#141A2E) goes on vesper in
+  both themes.
+- **Error (#B3261E):** a fill with white text, for failures only.
 
-Vesper is a fill, never a text color: gold text on daylight is too faint to
-read. Put night text on vesper.
+Vesper is a fill, never a text color: gold text on the light page is too faint
+to read. Keep the rule in dark too, so the two themes behave the same.
+
+Components that change with the theme come in pairs, such as
+`thought-card-light` and `thought-card-dark`. Components without a suffix,
+such as `button-primary`, are the same in both.
 
 ## Typography
 
@@ -152,7 +210,7 @@ card, `lg` (24px) between cards, `xl` (40px) between page sections.
 
 ## Elevation & Depth
 
-Almost flat. Cards sit on daylight with a `haze` hairline border and no
+Almost flat. Cards sit on the page with a `haze` hairline border and no
 shadow. Only menus and dialogs get a soft shadow, because they float above
 the page.
 
@@ -176,15 +234,15 @@ their behalf.
 
 ## Components
 
-- **Page** (`page`): daylight background, night text.
-- **Thought card** (`thought-card`): a raised card with the thought in serif,
-  with `thought-meta` (author, time) above and the audience below.
-- **Audience chip** (`audience-chip`): a pill naming who can see a thought.
+- **Page** (`page-*`): the theme's page color and text.
+- **Thought card** (`thought-card-*`): a raised card with the thought in serif,
+  with `thought-meta-*` (author, time) above and the audience below.
+- **Audience chip** (`audience-chip-*`): a pill naming who can see a thought.
   Every thought shows one.
-- **Buttons** (`button-primary`, `button-secondary`): one vesper button per
+- **Buttons** (`button-primary`, `button-secondary-*`): one vesper button per
   view, for the main action, such as Share. Everything else is secondary.
-- **Reply** (`reply`): a serif reply, indented under its thought.
-- **Divider** (`divider`): a haze hairline between replies and sections.
+- **Reply** (`reply-*`): a serif reply, indented under its thought.
+- **Divider** (`divider-*`): a haze hairline between replies and sections.
 - **Unread marker** (`unread-marker`): a small vesper dot beside anything new.
 
 ## Do's and Don'ts
@@ -192,6 +250,9 @@ their behalf.
 - Do show who can see a thought, every time it appears.
 - Do keep a person's words exactly as they wrote them.
 - Do use vesper for one action per view.
+- Do check every page in both themes.
 - Don't show public likes, follower counts, or any other score.
 - Don't use vesper for text, decoration, or status.
 - Don't add a second accent color.
+- Don't hard-code a theme's color; use the role from `colors.light` or
+  `colors.dark`.
