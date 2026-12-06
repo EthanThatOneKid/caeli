@@ -1,0 +1,22 @@
+name: design
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.22.2"
+      - name: Lint DESIGN.md
+        run: |
+          npx -y -p @google/design.md@0.4.0 designmd lint DESIGN.md | tee lint.json
+          jq -e '.summary.errors == 0 and .summary.warnings == 0' lint.json > /dev/null

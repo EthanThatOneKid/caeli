@@ -21,6 +21,12 @@ Caeli runs on [Andromeda](https://github.com/tryandromeda/andromeda) with the
 - **Storage:** SQLite, through Persei's adapter, for people, thoughts,
   recipients, replies, and read state.
 
+## Design
+
+[`DESIGN.md`](DESIGN.md) is the design system, in the
+[DESIGN.md format](https://github.com/google-labs-code/design.md). CI lints it
+on every pull request.
+
 ## Setup
 
 There is nothing to run yet. Once there is, `andromeda run server.ts` will
