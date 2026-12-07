@@ -1,0 +1,10 @@
+# Local secrets
+.env*
+# Persei sources fetched for type checks (scripts/fetch-persei.sh)
+.persei/
+node_modules/
+# Local databases
+*.sqlite
+*.sqlite-*
+# Built island bundles
+public/assets/

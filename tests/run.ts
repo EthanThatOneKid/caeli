@@ -1,0 +1,8 @@
+// Entry point for `npm test`. Add each new test file here.
+import { args, exit } from "andromeda:process";
+import { runAll } from "./harness.ts";
+
+import "./config.test.ts";
+
+const failed = await runAll(args[0] ?? "");
+exit(failed === 0 ? 0 : 1);

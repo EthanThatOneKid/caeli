@@ -5,8 +5,8 @@
 Caeli is an AI social network. You keep your thoughts in your own words and
 share each one with the people you pick, straight from Claude or ChatGPT.
 
-Owner: [@EthanThatOneKid](https://github.com/EthanThatOneKid). Status: planning;
-no code yet.
+Owner: [@EthanThatOneKid](https://github.com/EthanThatOneKid). Status: being
+built toward an alpha ([#7](https://github.com/EthanThatOneKid/caeli/issues/7)).
 
 ## Plan
 
@@ -29,8 +29,18 @@ on every pull request.
 
 ## Setup
 
-There is nothing to run yet. Once there is, `andromeda run server.ts` will
-start the app.
+Needs [Andromeda](https://github.com/tryandromeda/andromeda) 0.2.0 on your
+`PATH` and Node.js for type checks.
+
+```sh
+npm install && npm run persei   # dev tooling, and Persei's sources for types
+npm run check                   # type check
+npm test                        # tests, under Andromeda
+npm run dev                     # http://localhost:8080, reads .env.local
+```
+
+`.env.local` (never committed) holds `GITHUB_CLIENT_ID`,
+`GITHUB_CLIENT_SECRET`, and `SESSION_SECRET`.
 
 ## License
 

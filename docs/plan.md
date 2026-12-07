@@ -23,10 +23,10 @@ CREATE TABLE people (id TEXT PRIMARY KEY, name TEXT NOT NULL,
   created_at INTEGER NOT NULL, deleted_at INTEGER);
 
 -- identities: ways to sign in; a person can have several. `subject` is an
--- E.164 number, a passkey credential id, or a Google `sub`.
+-- E.164 number, a passkey credential id, or a GitHub user id.
 CREATE TABLE identities (id TEXT PRIMARY KEY,
   person_id TEXT NOT NULL REFERENCES people(id),
-  kind TEXT NOT NULL CHECK (kind IN ('phone', 'passkey', 'google')),
+  kind TEXT NOT NULL CHECK (kind IN ('phone', 'passkey', 'github')),
   subject TEXT NOT NULL, public_key BLOB, sign_count INTEGER, -- passkey only
   created_at INTEGER NOT NULL, last_used_at INTEGER, UNIQUE (kind, subject));
 CREATE INDEX identities_person ON identities(person_id);
@@ -300,7 +300,7 @@ Checked against the MCP specification **version 2026-07-28**, the version
 Considerations).
 
 Caeli is the MCP server (resource server) and its own authorization server.
-The person signs in to Caeli (phone, passkey, or Google) inside the OAuth
+The person signs in to Caeli (GitHub for now; passkeys and phone later) inside the OAuth
 flow, so each Claude or ChatGPT user maps to one Caeli person.
 
 - **Protected resource metadata (RFC 9728), required.** Served at
@@ -366,7 +366,7 @@ are mounted outside it. `rateLimit()` guards sign-in, phone codes, and OAuth.
 | `GET /people`, `POST /invites`, `GET /invite/:token` | Contacts and invites |
 | `GET /sign-in`, `POST /sign-in/phone[/verify]` | Sign-in page, phone codes |
 | `POST /sign-in/passkey/options`, `POST /sign-in/passkey/verify` | Passkeys (WebAuthn) |
-| `GET /sign-in/google`, `GET /sign-in/google/callback` | Google sign-in |
+| `GET /sign-in/github`, `GET /auth/github/callback` | GitHub sign-in |
 | `POST /sign-out` | End the session |
 | `GET /settings/connections`, `POST /settings/connections/:family/revoke` | See and revoke Claude or ChatGPT access |
 | `GET /pictures/:id` | Picture bytes, after the visibility check |
@@ -390,7 +390,8 @@ These override anything above that disagrees.
   development runs on localhost.
 - **Finding people:** invite links only. No phone or name lookup. Sharing
   with someone not on Caeli yet creates an invite for them.
-- **Sign-in:** Google first, then passkeys. Phone codes wait for an SMS
+- **Sign-in:** GitHub first (decided 2026-12-07, replacing Google), then passkeys.
+  During alpha, signing up needs an invite, except the owner's GitHub login. Phone codes wait for an SMS
   provider; hide them until then, but keep `phone` in `identities.kind`.
 - **Groups** are called constellations.
 - **Removing a reader:** an author can remove a reader from a thought. The
@@ -423,7 +424,7 @@ pages, read 2026-12-07.
 - Assistant-call logs are kept 30 days and web server logs 7 days.
 
 Caeli shares the core: confirm before sharing, keep versions, mark words an
-assistant wrote, a trash. Its own choices differ: invite links only, Google
+assistant wrote, a trash. Its own choices differ: invite links only, GitHub
 sign-in first, no outside channels, games, or public posts in v1, and a short
 sending hold. Names, wording, and design stay Caeli's own.
 

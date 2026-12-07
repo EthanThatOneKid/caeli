@@ -1,0 +1,11 @@
+{
+  "name": "caeli",
+  "description": "An AI social network: keep your words and share them with the people you pick.",
+  "runtime": { "jsx_import_source": "preact" },
+  "imports": {
+    "preact": "https://esm.sh/preact@10.29.8",
+    "preact/": "https://esm.sh/preact@10.29.8/",
+    "persei": "https://raw.githubusercontent.com/tryandromeda/persei/2a5718d73de93d3e1921d24ac94de69145ecb158/mod.ts",
+    "persei/": "https://raw.githubusercontent.com/tryandromeda/persei/2a5718d73de93d3e1921d24ac94de69145ecb158/"
+  }
+}
