@@ -2,5 +2,7 @@
 # Runs the tests under Linux Andromeda in WSL. On Windows, Andromeda 0.2.0
 # doesn't parse JSX in imported .tsx modules; on Linux (CI, Fly) it does.
 # Needs ~/andromeda in the WSL distro (see .github/workflows/ci.yml).
+# Pass another entry point to run it instead, e.g. tests/e2e/run.ts.
 set -eu
-wsl.exe -d "${WSL_DISTRO:-Ubuntu}" --cd "$(pwd -W)" -- sh -c '~/andromeda run tests/run.ts'
+entry="${1:-tests/run.ts}"
+wsl.exe -d "${WSL_DISTRO:-Ubuntu}" --cd "$(pwd -W)" -- sh -c "~/andromeda run $entry"

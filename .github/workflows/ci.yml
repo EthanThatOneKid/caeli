@@ -31,6 +31,8 @@ jobs:
         run: andromeda run scripts/check-reads.ts
       - name: Tests
         run: sh scripts/test.sh
+      - name: End to end
+        run: sh scripts/e2e.sh
 
   deploy:
     # Merging to main deploys to Fly once the checks pass.
