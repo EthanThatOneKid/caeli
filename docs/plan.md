@@ -352,23 +352,36 @@ event and an id, such as `{ "type": "reply", "id": "…" }`; the page fetches
 the rendered thought over HTTP. Words never travel over the socket, so the one
 read path still decides what anyone sees.
 
-## 5. Open questions for the owner
+## 5. Decisions (2026-12-07)
 
-1. Is "constellation" the right name for a group?
-2. How do people find each other: invite links only, or by phone number too?
-   Can someone share with a person not on Caeli yet?
-3. Readers are fixed at share time. Should an author be able to remove a
-   reader, or give a new constellation member older thoughts?
-4. Edits keep every version visible to readers; deletes remove words at once.
-   Are both right?
-5. Pictures from Claude or ChatGPT: base64 in the tool call, or an upload
-   link? What size limit? Bytes on disk, in SQLite, or in object storage?
-6. Confirmation is a `confirmed` flag with a preview. Should Caeli also use
+These override anything above that disagrees.
+
+- **Persei:** used with its authors' OK, though the repo has no license
+  file yet. Pin a commit in `andromeda.json`, never `main`.
+- **Hosting:** Fly.io, with SQLite on a Fly volume, at
+  `https://caeli.etok.me`. That is the OAuth issuer, and the connector URL
+  is `https://caeli.etok.me/mcp`. Read both from config so local
+  development runs on localhost.
+- **Finding people:** invite links only. No phone or name lookup. Sharing
+  with someone not on Caeli yet creates an invite for them.
+- **Sign-in:** Google first, then passkeys. Phone codes wait for an SMS
+  provider; hide them until then, but keep `phone` in `identities.kind`.
+- **Groups** are called constellations.
+- **Removing a reader:** an author can remove a reader from a thought. The
+  reader loses access to it and its replies from then on (a `removed_at` on
+  `recipients`, checked by `readVisible`). The interface says plainly that
+  they may already have read it.
+- **Pictures:** not in v1. Skip the `pictures` table, `PicturePart`, and
+  `/pictures/:id` for now; text and links first.
+
+## 6. Open questions for the owner
+
+1. Edits keep every version visible to readers; deletes remove words at once.
+   Are both right? (Building as written until answered.)
+2. Confirmation is a `confirmed` flag with a preview. Should Caeli also use
    MCP elicitation where a client supports it?
-7. Which registration method do Claude and ChatGPT use today? Not verified
+3. Which registration method do Claude and ChatGPT use today? Not verified
    here; it decides whether `/oauth/register` is needed.
-8. Token lifetimes, and whether two scopes are worth it over one.
-9. Which domain hosts Caeli? The canonical `/mcp` URI depends on it.
-10. Until an SMS provider is chosen, should phone sign-in be hidden?
-11. Can a reader reply only to the whole thread, or also privately to the
-    author?
+4. Token lifetimes, and whether two scopes are worth it over one.
+5. Can a reader reply only to the whole thread, or also privately to the
+   author?
