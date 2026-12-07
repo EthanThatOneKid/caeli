@@ -1,4 +1,4 @@
-# Caeli
+# <img src="assets/logo.svg" alt="" width="40" height="40" align="top"> Caeli
 
 *Caeli* is Latin for "of the sky".
 

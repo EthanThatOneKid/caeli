@@ -152,8 +152,18 @@ Caeli is the evening sky: the hour when people gather after the day. It
 should feel calm and personal, closer to a letter than a feed. People's own
 words are the center of every page, and the interface steps back.
 
-Caeli is built on [Andromeda](https://tryandromeda.dev/) but has its own
-mark: a gold evening star. Its dusk colors come from the Andromeda site.
+Caeli is built on [Andromeda](https://tryandromeda.dev/) and has its own
+mark, the **Constellation C**: four stars joined into a C, led by a fifth,
+gold evening star. It stands for people connected into a pattern. Its dusk
+colors come from the Andromeda site.
+
+- `@assets/logo.svg`: night ink, for the light theme.
+- `@assets/logo-dark.svg`: daylight ink, for the dark theme.
+- `@assets/favicon.svg`: heavier lines and dots for 32 px and below, where
+  the regular mark gets busy. It follows the system theme on its own.
+
+The lead star is always vesper gold, in both themes. Never recolor it, rotate
+the mark, or put it on a busy background.
 
 ## Colors
 
