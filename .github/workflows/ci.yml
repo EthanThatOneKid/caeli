@@ -1,0 +1,31 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.22.2"
+      - run: npm ci
+      - name: Fetch Persei at the pinned commit
+        run: sh scripts/fetch-persei.sh
+      - name: Type check
+        run: npx tsc -p tsconfig.json
+      - name: Install Andromeda 0.2.0
+        run: |
+          curl -fsSL -o /usr/local/bin/andromeda \
+            https://github.com/tryandromeda/andromeda/releases/download/0.2.0/andromeda-linux-amd64
+          echo "84c7581e7408c5d101ac5a0afaec4192a36a3d4b20c76cc9b3f5953e2d5b745f  /usr/local/bin/andromeda" | sha256sum -c -
+          chmod +x /usr/local/bin/andromeda
+      - name: Tests
+        run: sh scripts/test.sh
