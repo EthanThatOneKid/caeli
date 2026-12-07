@@ -24,17 +24,17 @@ colors:
 typography:
   thought-lg:
     fontFamily: Source Serif 4
-    fontSize: 1.375rem
+    fontSize: 1.1875rem
     fontWeight: "400"
-    lineHeight: 1.6
+    lineHeight: 1.5
   thought-md:
     fontFamily: Source Serif 4
-    fontSize: 1.125rem
+    fontSize: 1.0625rem
     fontWeight: "400"
-    lineHeight: 1.6
+    lineHeight: 1.5
   headline:
     fontFamily: system-ui
-    fontSize: 1.5rem
+    fontSize: 1.25rem
     fontWeight: "600"
     lineHeight: 1.3
     letterSpacing: -0.01em
@@ -61,16 +61,16 @@ rounded:
 spacing:
   xs: 4px
   sm: 8px
-  md: 16px
-  lg: 24px
-  xl: 40px
+  md: 12px
+  lg: 20px
+  xl: 32px
 components:
   button-primary:
     backgroundColor: "{colors.vesper}"
     textColor: "{colors.on-vesper}"
     typography: "{typography.label-md}"
     rounded: "{rounded.md}"
-    padding: 8px 16px
+    padding: 6px 12px
   button-primary-hover:
     backgroundColor: "{colors.vesper-deep}"
     textColor: "{colors.on-vesper}"
@@ -87,7 +87,7 @@ components:
     textColor: "{colors.light.text}"
     typography: "{typography.thought-md}"
     rounded: "{rounded.md}"
-    padding: 24px
+    padding: 12px 16px
   thought-meta-light:
     textColor: "{colors.light.dusk}"
     typography: "{typography.label-sm}"
@@ -102,12 +102,12 @@ components:
     textColor: "{colors.light.text}"
     typography: "{typography.label-md}"
     rounded: "{rounded.md}"
-    padding: 8px 16px
+    padding: 6px 12px
   reply-light:
     backgroundColor: "{colors.light.page}"
     textColor: "{colors.light.text}"
     typography: "{typography.thought-md}"
-    padding: 16px
+    padding: 8px 12px
   divider-light:
     backgroundColor: "{colors.light.haze}"
     height: 1px
@@ -120,7 +120,7 @@ components:
     textColor: "{colors.dark.text}"
     typography: "{typography.thought-md}"
     rounded: "{rounded.md}"
-    padding: 24px
+    padding: 12px 16px
   thought-meta-dark:
     textColor: "{colors.dark.dusk}"
     typography: "{typography.label-sm}"
@@ -135,12 +135,12 @@ components:
     textColor: "{colors.dark.text}"
     typography: "{typography.label-md}"
     rounded: "{rounded.md}"
-    padding: 8px 16px
+    padding: 6px 12px
   reply-dark:
     backgroundColor: "{colors.dark.page}"
     textColor: "{colors.dark.text}"
     typography: "{typography.thought-md}"
-    padding: 16px
+    padding: 8px 12px
   divider-dark:
     backgroundColor: "{colors.dark.haze}"
     height: 1px
@@ -206,14 +206,15 @@ Two voices. People's thoughts and replies are set in **Source Serif 4**, so
 they read like writing. Everything the interface says (buttons, names,
 times, headings) uses the system sans, the same stack tryandromeda.dev uses.
 
-Thoughts get generous line height (1.6). Keep lines between 50 and 75
+Thoughts get a comfortable line height (1.5). Keep lines between 50 and 75
 characters.
 
 ## Layout
 
 A single centered column, at most 640px wide, holds the feed and every
-thought. Spacing follows a 4px grid: `md` (16px) between elements inside a
-card, `lg` (24px) between cards, `xl` (40px) between page sections.
+thought. The layout is compact, so more thoughts fit on a screen. Spacing
+follows a 4px grid: `sm` (8px) between cards and between elements inside a
+card, `md` (12px) for card padding, `lg` (20px) between page sections.
 
 ## Elevation & Depth
 

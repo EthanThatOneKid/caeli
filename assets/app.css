@@ -6,7 +6,7 @@
   --serif: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --r-sm: 4px; --r-md: 8px;
-  --xs: 4px; --sm: 8px; --md: 16px; --lg: 24px; --xl: 40px;
+  --xs: 4px; --sm: 8px; --md: 12px; --lg: 20px; --xl: 32px;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -16,43 +16,43 @@
 body { margin: 0; background: var(--page); color: var(--text); font: 400 1rem/1.5 var(--sans); }
 a { color: inherit; text-decoration-color: var(--vesper); text-underline-offset: 3px; }
 :focus-visible { outline: 2px solid var(--vesper); outline-offset: 2px; }
-.wrap { max-width: 42rem; margin: 0 auto; padding: var(--md); }
-header.top { display: flex; align-items: center; gap: var(--md); padding: var(--md); max-width: 42rem; margin: 0 auto; }
+.wrap { max-width: 40rem; margin: 0 auto; padding: 0 var(--md) var(--md); }
+header.top { display: flex; align-items: center; gap: var(--md); padding: var(--sm) var(--md); max-width: 40rem; margin: 0 auto; }
 header.top .brand { display: flex; align-items: center; gap: var(--sm); font-weight: 600; text-decoration: none; }
 header.top nav { display: flex; gap: var(--md); margin-left: auto; font: 500 0.875rem/1.4 var(--sans); }
 header.top nav a { text-decoration: none; color: var(--dusk); }
 header.top nav a[aria-current="page"] { color: var(--text); text-decoration: underline; text-decoration-color: var(--vesper); }
-h1 { font: 600 1.5rem/1.3 var(--sans); letter-spacing: -0.01em; margin: var(--lg) 0 var(--md); }
-h2 { font: 600 1.125rem/1.3 var(--sans); margin: var(--lg) 0 var(--sm); }
+h1 { font: 600 1.25rem/1.3 var(--sans); letter-spacing: -0.01em; margin: var(--md) 0 var(--sm); }
+h2 { font: 600 1rem/1.3 var(--sans); margin: var(--lg) 0 var(--xs); }
 .dusk, small { color: var(--dusk); }
 .label { font: 500 0.75rem/1.4 var(--sans); letter-spacing: 0.02em; color: var(--dusk); }
-.card { background: var(--card); border: 1px solid var(--haze); border-radius: var(--r-md); padding: var(--md); margin: 0 0 var(--md); }
+.card { background: var(--card); border: 1px solid var(--haze); border-radius: var(--r-md); padding: var(--sm) var(--md); margin: 0 0 var(--sm); }
 .card.reply { margin-left: var(--lg); }
 .card.deleted { color: var(--dusk); font-style: italic; }
-.words { font: 400 1.125rem/1.6 var(--serif); white-space: pre-wrap; overflow-wrap: anywhere; margin: var(--sm) 0; }
-.words.lg { font-size: 1.375rem; }
+.words { font: 400 1.0625rem/1.5 var(--serif); white-space: pre-wrap; overflow-wrap: anywhere; margin: var(--xs) 0; }
+.words.lg { font-size: 1.1875rem; }
 .meta { display: flex; flex-wrap: wrap; gap: var(--sm); align-items: center; font: 500 0.75rem/1.4 var(--sans); letter-spacing: 0.02em; color: var(--dusk); }
 .unread { width: 8px; height: 8px; border-radius: 9999px; background: var(--vesper); display: inline-block; }
 .chip { border: 1px solid var(--haze); border-radius: 9999px; padding: 0 var(--sm); }
-hr, .divider { border: 0; border-top: 1px solid var(--haze); margin: var(--lg) 0; }
-button, .button { font: 500 0.875rem/1.4 var(--sans); border-radius: var(--r-md); padding: var(--sm) var(--md); border: 1px solid var(--haze); background: transparent; color: var(--text); cursor: pointer; text-decoration: none; display: inline-block; }
+hr, .divider { border: 0; border-top: 1px solid var(--haze); margin: var(--md) 0; }
+button, .button { font: 500 0.875rem/1.4 var(--sans); border-radius: var(--r-md); padding: 6px var(--md); border: 1px solid var(--haze); background: transparent; color: var(--text); cursor: pointer; text-decoration: none; display: inline-block; }
 button.primary, .button.primary { background: var(--vesper); color: var(--on-vesper); border-color: var(--vesper); }
 button.primary:hover, .button.primary:hover { background: var(--vesper-deep); border-color: var(--vesper-deep); }
 button.danger { color: var(--error); border-color: var(--error); }
 button.link { border: 0; padding: 0; text-decoration: underline; text-decoration-color: var(--vesper); }
 form.inline { display: inline; }
 label.indent { margin-left: var(--lg); }
-.actions { display: flex; flex-wrap: wrap; gap: var(--sm); align-items: center; margin-top: var(--sm); }
-label { display: block; font: 500 0.875rem/1.4 var(--sans); margin: var(--md) 0 var(--xs); }
-input, textarea, select { width: 100%; font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--haze); border-radius: var(--r-md); padding: var(--sm); }
-textarea { font: 400 1.125rem/1.6 var(--serif); min-height: 8rem; resize: vertical; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--sm); align-items: center; margin-top: var(--xs); }
+label { display: block; font: 500 0.875rem/1.4 var(--sans); margin: var(--sm) 0 var(--xs); }
+input, textarea, select { width: 100%; font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--haze); border-radius: var(--r-md); padding: 6px var(--sm); }
+textarea { font: 400 1.0625rem/1.5 var(--serif); min-height: 5rem; resize: vertical; }
 input[type="checkbox"], input[type="radio"] { width: auto; }
 .error { background: var(--error); color: var(--on-error); border-radius: var(--r-md); padding: var(--sm) var(--md); }
 .notice { border-left: 3px solid var(--vesper); padding: var(--sm) var(--md); background: var(--card); border-radius: var(--r-sm); }
-.empty { color: var(--dusk); text-align: center; padding: var(--xl) 0; }
+.empty { color: var(--dusk); text-align: center; padding: var(--lg) 0; }
 ul.plain { list-style: none; padding: 0; margin: 0; }
-ul.plain li { padding: var(--sm) 0; border-bottom: 1px solid var(--haze); display: flex; gap: var(--sm); align-items: center; flex-wrap: wrap; }
+ul.plain li { padding: 6px 0; border-bottom: 1px solid var(--haze); display: flex; gap: var(--sm); align-items: center; flex-wrap: wrap; }
 code.token { overflow-wrap: anywhere; font-size: 0.875rem; }
-footer { max-width: 42rem; margin: var(--xl) auto; padding: var(--md); color: var(--dusk); font-size: 0.875rem; }
+footer { max-width: 40rem; margin: var(--lg) auto; padding: var(--md); color: var(--dusk); font-size: 0.875rem; }
 @media (prefers-reduced-motion: no-preference) { .card.new { animation: arrive 400ms ease-out; } }
 @keyframes arrive { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
