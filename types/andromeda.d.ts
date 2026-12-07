@@ -45,3 +45,15 @@ declare module "andromeda:http" {
     response: Response;
   };
 }
+
+declare module "andromeda:fs" {
+  /** One entry of a directory listing. */
+  export interface DirEntry {
+    name: string;
+    isFile: boolean;
+    isDirectory: boolean;
+    isSymlink: boolean;
+  }
+  export function readDirSync(path: string): DirEntry[];
+  export function readTextFileSync(path: string): string;
+}

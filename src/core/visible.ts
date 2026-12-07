@@ -1,5 +1,5 @@
 // The one read path. Every read of thoughts, their words, links, search, or
-// recipients goes through this file; scripts/check-reads.mjs enforces it.
+// recipients goes through this file; scripts/check-reads.ts enforces it.
 //
 // A viewer can read a thought if they wrote it, or if they are one of its
 // recipients (past the sending hold, not removed) AND can read its thread's

@@ -4,7 +4,8 @@
   "description": "Dev tooling only: type checks. Caeli runs on Andromeda.",
   "scripts": {
     "persei": "sh scripts/fetch-persei.sh",
-    "check": "node scripts/check-reads.mjs && tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json",
+    "check:reads": "andromeda run scripts/check-reads.ts",
     "test": "sh scripts/test.sh",
     "test:wsl": "sh scripts/test-wsl.sh",
     "dev": "sh scripts/dev.sh",
