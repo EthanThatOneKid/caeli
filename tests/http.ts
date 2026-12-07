@@ -67,9 +67,7 @@ function browser(fetchApp: (req: Request) => Promise<Response>): Browser {
     // Andromeda's Request ignores init.headers, so set them on the instance.
     Object.defineProperty(req, "headers", { value: headers });
     const res = await fetchApp(req);
-    // Andromeda's getSetCookie() comes back empty; one cookie per response is all Caeli sets.
-    const setCookie = res.headers.getSetCookie?.().length ? res.headers.getSetCookie() : [res.headers.get("set-cookie") ?? ""];
-    for (const line of setCookie.filter(Boolean)) {
+    for (const line of res.headers.getSetCookie()) {
       const [pair = ""] = line.split(";");
       const eq = pair.indexOf("=");
       const name = pair.slice(0, eq).trim();
