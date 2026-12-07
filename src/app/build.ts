@@ -7,6 +7,7 @@ import { mountAuth } from "../web/auth.tsx";
 import { mountMcp } from "../mcp/route.ts";
 import { mountOAuth } from "../oauth/routes.tsx";
 import { mountConnect } from "../web/connect.tsx";
+import { mountLegal } from "../web/legal.tsx";
 import { mountLive } from "../web/live-route.ts";
 import { mountPeople } from "../web/people.tsx";
 import { mountThoughts } from "../web/thoughts.tsx";
@@ -76,6 +77,7 @@ export function buildApp(deps: Deps, mounts: Mount[] = []): App<AppState> {
   mountOAuth(app, deps);
   mountMcp(app, deps);
   mountConnect(app, deps);
+  mountLegal(app, deps);
   for (const mount of mounts) mount(app, deps);
   return app;
 }
