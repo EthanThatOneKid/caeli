@@ -19,9 +19,17 @@ export function assert(condition: unknown, message = "assertion failed"): assert
   if (!condition) throw new AssertionError(message);
 }
 
+/** JSON with object keys sorted, so key order doesn't matter (SQLite rows vary). */
+function stable(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)))
+      : v);
+}
+
 export function assertEquals<T>(actual: T, expected: T, message = ""): void {
-  const a = JSON.stringify(actual);
-  const e = JSON.stringify(expected);
+  const a = stable(actual);
+  const e = stable(expected);
   if (a !== e) throw new AssertionError(`${message}\n  expected: ${e}\n  actual:   ${a}`.trim());
 }
 

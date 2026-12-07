@@ -6,6 +6,7 @@
     "persei": "sh scripts/fetch-persei.sh",
     "check": "node scripts/check-reads.mjs && tsc -p tsconfig.json",
     "test": "sh scripts/test.sh",
+    "test:wsl": "sh scripts/test-wsl.sh",
     "dev": "sh scripts/dev.sh",
     "design": "npx -y -p @google/design.md@0.4.0 designmd lint DESIGN.md"
   },
