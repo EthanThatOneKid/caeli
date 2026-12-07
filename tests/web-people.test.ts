@@ -9,7 +9,9 @@ test("web: privacy and terms are public", async () => {
   for (const path of ["/privacy", "/terms"]) {
     const res = await s.browser().get(path);
     assertEquals(res.status, 200);
-    assert((await res.text()).includes("Alpha draft"), `${path} is marked a draft`);
+    const html = await res.text();
+    assert(html.includes("Alpha draft"), `${path} is marked a draft`);
+    assert(html.includes('href="https://github.com/EthanThatOneKid/caeli"'), "footer links to GitHub");
     assert((res.headers.get("content-security-policy") ?? "").includes("frame-ancestors 'none'"), "has a CSP");
   }
 });
