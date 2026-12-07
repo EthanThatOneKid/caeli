@@ -439,3 +439,4 @@ sending hold. Names, wording, and design stay Caeli's own.
 4. Token lifetimes, and whether two scopes are worth it over one.
 5. Can a reader reply only to the whole thread, or also privately to the
    author?
+
