@@ -20,5 +20,5 @@
       "persei/*": ["./.persei/*"]
     }
   },
-  "include": ["server.tsx", "src", "tests", "types"]
+  "include": ["server.tsx", "src", "tests", "types", "scripts"]
 }
