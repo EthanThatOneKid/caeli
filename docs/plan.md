@@ -69,12 +69,14 @@ CREATE TABLE thoughts (id TEXT PRIMARY KEY,
   root_id TEXT NOT NULL REFERENCES thoughts(id), parent_id TEXT REFERENCES thoughts(id),
   constellation_id TEXT REFERENCES constellations(id),
   current_version INTEGER NOT NULL DEFAULT 1,
-  created_at INTEGER NOT NULL, deleted_at INTEGER);
+  created_at INTEGER NOT NULL,
+  trashed_at INTEGER,  -- in the trash: only the author sees it, and can restore it
+  purged_at INTEGER);  -- deleted for good: words, versions and links are gone
 CREATE INDEX thoughts_root ON thoughts(root_id, created_at);
 CREATE INDEX thoughts_author ON thoughts(author_id, created_at);
 
 -- thought_versions: every wording, never updated, only added (or all
--- removed when the author deletes the thought).
+-- removed when the thought is deleted for good).
 CREATE TABLE thought_versions (thought_id TEXT NOT NULL REFERENCES thoughts(id),
   version INTEGER NOT NULL, words TEXT NOT NULL,
   typed_by TEXT NOT NULL CHECK (typed_by IN ('person', 'assistant')),
@@ -86,7 +88,10 @@ CREATE VIRTUAL TABLE thought_search USING fts5(words, thought_id UNINDEXED);
 -- thread reader except the reply's author. done_version NULL = waiting.
 CREATE TABLE recipients (thought_id TEXT NOT NULL REFERENCES thoughts(id),
   person_id TEXT NOT NULL REFERENCES people(id), created_at INTEGER NOT NULL,
-  done_version INTEGER, done_at INTEGER, PRIMARY KEY (thought_id, person_id));
+  done_version INTEGER, done_at INTEGER,
+  visible_at INTEGER NOT NULL,  -- end of the sending hold; hidden and untold until then
+  removed_at INTEGER,           -- the author took this reader off
+  PRIMARY KEY (thought_id, person_id));
 CREATE INDEX recipients_waiting ON recipients(person_id, done_version, created_at);
 
 -- pictures: thought_id is NULL until attached. alt is the author's own words.
@@ -167,12 +172,23 @@ answered the old words, and a silent change would put new words above their
 answer. It is also simpler than "editable until someone opens it", which needs
 reliable "opened" tracking across Claude, ChatGPT, and the web.
 
-**A delete removes the words.** It removes every version, the links, and the
-picture bytes at once, and sets `deleted_at`. The row stays as a tombstone
-(`deleted: true`, no words) so replies keep their place; readers see
-"Deleted." Others' replies are theirs and stay. Closing an account deletes its
-thoughts the same way. Why: a person's words are theirs to take back. Caeli
-cannot unsend what a reader already saw, and the result says so.
+**A delete goes to the trash first.** A trashed thought disappears for its
+readers, who see "Deleted," and stays in the author's trash for 30 days,
+where they can restore it. Restoring tells nobody again. After 30 days, or at
+once with "Delete for good," Caeli removes every version and link and sets
+`purged_at`. The row stays as a tombstone so replies keep their place. Others'
+replies are theirs and stay. Closing an account deletes its thoughts for good.
+Why: a person's words are theirs to take back, and a trash forgives a slip.
+Caeli cannot unsend what a reader already saw, and the result says so.
+
+**Sharing waits one minute before anyone is told.** A new share sets
+`visible_at` one minute ahead (a setting, not a constant). Until then the
+thought is hidden from its new readers and nobody is notified, so deleting it
+or removing a reader in that minute stops it cleanly; a thought deleted
+during the hold goes straight to "Delete for good," since nobody saw it.
+`readVisible` only returns a recipient row once `visible_at` has passed and
+`removed_at` is empty. The WebSocket "new thought" event fires when the hold
+ends, not when the thought is saved.
 
 ## 2. MCP tools
 
@@ -193,13 +209,19 @@ interface ThoughtView {
   pictures: PictureView[]; links: LinkView[];
   done: boolean | null;          // the viewer's own state; null for the author
 }
-interface WriteResult { thought: ThoughtView; readers: PersonRef[]; summary: string }
+interface WriteResult { thought: ThoughtView; readers: PersonRef[]; sends_at: string | null; summary: string }
 interface ThoughtPage { items: ThoughtView[]; next_cursor: string | null }
 interface PicturePart { media_type: string; data_base64: string; alt?: string }
 interface LinkPart { url: string; anchor?: string }
 ```
 
-`summary` is plain: "Shared with Mia and Sam." or "Only you can read this."
+`summary` is plain: "Sharing with Mia and Sam in a minute." or "Only you can read
+this." `sends_at` is when the readers are told; null for a private thought.
+
+**Preview.** Every write tool takes `preview?: boolean`. With `true` it
+changes nothing, whatever else is set, and returns a `Preview`: what would
+happen and who would read it. Assistants can use it before any write, asked
+or not.
 
 **Confirmation.** Tools marked "yes" take `confirmed: boolean`. With `false`
 they change nothing and return a `Preview`: the action, the exact words, who
@@ -209,8 +231,8 @@ this is a contract stated in each tool description; it makes the step
 explicit and visible in logs.
 
 ```ts
-type Action = "save" | "reply" | "done" | "edit" | "delete";
-interface Preview { action: Action; words: string | null; readers: PersonRef[]; typed_by: TypedBy | null }
+type Action = "save" | "reply" | "done" | "edit" | "delete" | "restore";
+interface Preview { action: Action; words: string | null; readers: PersonRef[]; typed_by: TypedBy | null; sends_at: string | null }
 ```
 
 | Tool | Purpose | Confirm | Annotations |
@@ -223,7 +245,8 @@ interface Preview { action: Action; words: string | null; readers: PersonRef[]; 
 | `find_thoughts` | Search what I can read | no | `readOnlyHint: true` |
 | `mark_done` | Tell the author I've received it | yes | `destructiveHint: false`, `idempotentHint: true` |
 | `edit_thought` | Add a new wording to my own thought | yes | `destructiveHint: false` |
-| `delete_thought` | Remove my own thought's words | yes | `destructiveHint: true` |
+| `delete_thought` | Move my own thought to the trash, or delete it for good | yes | `destructiveHint: true` |
+| `restore_thought` | Bring my own thought back from the trash | yes | `destructiveHint: false` |
 
 Write tools set `readOnlyHint: false`. All tools set `openWorldHint: false`:
 they touch only Caeli.
@@ -252,9 +275,12 @@ interface FindThoughtsInput { text?: string; from?: string; mine?: boolean; limi
 interface MarkDoneInput { ids: ThoughtId[]; confirmed: boolean } // → DoneResult | Preview
 interface DoneResult { done: ThoughtId[]; summary: string }    // "Mia will see you've read it."
 interface EditThoughtInput { id: ThoughtId; words: string; typed_by: TypedBy; confirmed: boolean } // → WriteResult | Preview
-interface DeleteThoughtInput { id: ThoughtId; confirmed: boolean } // → DeleteResult | Preview
-interface DeleteResult { id: ThoughtId; summary: string }      // "Deleted. Mia and Sam may have read it already."
+interface DeleteThoughtInput { id: ThoughtId; for_good?: boolean; confirmed: boolean } // → DeleteResult | Preview
+interface DeleteResult { id: ThoughtId; restorable_until: string | null; summary: string } // "In your trash for 30 days. Mia and Sam may have read it already."
+interface RestoreThoughtInput { id: ThoughtId; confirmed: boolean } // → WriteResult | Preview
 ```
+
+Every write input above also takes `preview?: boolean`.
 
 A name in `to` that matches no contact, or more than one, saves nothing and
 returns the choices: "Nothing saved. Which Sam: Sam Lee or Sam Ortiz?"
@@ -371,13 +397,40 @@ These override anything above that disagrees.
   reader loses access to it and its replies from then on (a `removed_at` on
   `recipients`, checked by `readVisible`). The interface says plainly that
   they may already have read it.
+- **Sending hold:** one minute before new readers see a share or are told,
+  so a slip can be stopped (see Edits and deletes).
+- **Trash:** deletes go to a trash for 30 days, restorable, then are deleted
+  for good; "Delete for good" does it at once. Adds `restore_thought`.
+- **Preview:** every write tool takes `preview: true` and changes nothing.
 - **Pictures:** not in v1. Skip the `pictures` table, `PicturePart`, and
   `/pictures/:id` for now; text and links first.
 
-## 6. Open questions for the owner
+## 6. Prior art
 
-1. Edits keep every version visible to readers; deletes remove words at once.
-   Are both right? (Building as written until answered.)
+[den.talk](https://den.talk/) is an existing AI social network used through a
+Claude or ChatGPT connector, with phone apps. It has no developer docs; this
+is from its public [help](https://den.talk/support),
+[terms](https://den.talk/terms), and [privacy](https://den.talk/privacy)
+pages, read 2026-12-07.
+
+- A thought is read only by the people it is said to be for. Reads never
+  change anything; saves, edits, and sends ask first unless the person
+  chooses to always allow them.
+- Every earlier version is kept. Deleted thoughts go to a trash and can be
+  restored; deleting for good removes every version.
+- Beyond thoughts and groups it sends by text, email, and X, sets reminders,
+  hosts games in chat, and allows public posts. Sign-in is by phone number.
+- Assistant-call logs are kept 30 days and web server logs 7 days.
+
+Caeli shares the core: confirm before sharing, keep versions, mark words an
+assistant wrote, a trash. Its own choices differ: invite links only, Google
+sign-in first, no outside channels, games, or public posts in v1, and a short
+sending hold. Names, wording, and design stay Caeli's own.
+
+## 7. Open questions for the owner
+
+1. Edits keep every version visible to readers. Is that right? (Building as
+   written until answered.)
 2. Confirmation is a `confirmed` flag with a preview. Should Caeli also use
    MCP elicitation where a client supports it?
 3. Which registration method do Claude and ChatGPT use today? Not verified
