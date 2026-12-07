@@ -10,6 +10,7 @@ test("web: privacy and terms are public", async () => {
     const res = await s.browser().get(path);
     assertEquals(res.status, 200);
     assert((await res.text()).includes("Alpha draft"), `${path} is marked a draft`);
+    assert((res.headers.get("content-security-policy") ?? "").includes("frame-ancestors 'none'"), "has a CSP");
   }
 });
 

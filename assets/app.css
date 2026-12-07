@@ -41,6 +41,7 @@ button.primary:hover, .button.primary:hover { background: var(--vesper-deep); bo
 button.danger { color: var(--error); border-color: var(--error); }
 button.link { border: 0; padding: 0; text-decoration: underline; text-decoration-color: var(--vesper); }
 form.inline { display: inline; }
+label.indent { margin-left: var(--lg); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--sm); align-items: center; margin-top: var(--sm); }
 label { display: block; font: 500 0.875rem/1.4 var(--sans); margin: var(--md) 0 var(--xs); }
 input, textarea, select { width: 100%; font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--haze); border-radius: var(--r-md); padding: var(--sm); }

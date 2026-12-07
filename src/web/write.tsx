@@ -137,7 +137,7 @@ function WritePage({ contacts, constellations, draft, error }: WriteProps) {
             People
           </label>
           {contacts.map((c) => (
-            <label style="margin-left:24px">
+            <label className="indent">
               <input type="checkbox" name="to" value={c.id} checked={draft.to.includes(c.id)} /> {c.name}
             </label>
           ))}
