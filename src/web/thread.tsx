@@ -127,10 +127,10 @@ function OwnActions({ t }: { t: ThoughtView }) {
       <form method="post" action={`/t/${t.id}/edit`}>
         <label for={`edit-${t.id}`}>New wording (the old one stays readable)</label>
         <textarea id={`edit-${t.id}`} name="words" maxLength={MAX_WORDS} required>{t.words ?? ""}</textarea>
-        <div className="actions"><button type="submit">Save edit</button></div>
-      </form>
-      <form method="post" action={`/t/${t.id}/delete`} className="actions">
-        <button className="danger" type="submit">Delete</button>
+        <div className="actions">
+          <button type="submit">Save edit</button>
+          <button className="danger" type="submit" formAction={`/t/${t.id}/delete`} formNoValidate>Delete</button>
+        </div>
       </form>
     </details>
   );
