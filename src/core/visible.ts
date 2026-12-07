@@ -71,6 +71,10 @@ function addFilters(f: ThoughtFilter, viewer: PersonId, now: number, where: stri
     where.push("t.created_at < ?");
     params.push(f.before);
   }
+  if (f.after !== undefined) {
+    where.push("t.created_at > ?");
+    params.push(f.after);
+  }
   if (f.text) {
     where.push("t.id IN (SELECT thought_id FROM thought_search WHERE thought_search MATCH ?)");
     params.push(ftsQuery(f.text));

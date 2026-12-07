@@ -61,4 +61,29 @@ export const migrations: string[] = [
       CHECK (url LIKE 'https://%' OR url LIKE 'http://%'),
     anchor TEXT, PRIMARY KEY (thought_id, position));
   `,
+  // 2: OAuth for the connector. Codes and tokens are stored only as hashes.
+  `
+  CREATE TABLE oauth_clients (client_id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL CHECK (kind IN ('registered', 'metadata')),
+    name TEXT NOT NULL, redirect_uris TEXT NOT NULL,
+    created_at INTEGER NOT NULL, refreshed_at INTEGER NOT NULL);
+
+  CREATE TABLE oauth_codes (code_hash TEXT PRIMARY KEY,
+    client_id TEXT NOT NULL, person_id TEXT NOT NULL REFERENCES people(id),
+    redirect_uri TEXT NOT NULL, code_challenge TEXT NOT NULL,
+    resource TEXT NOT NULL, scope TEXT NOT NULL,
+    expires_at INTEGER NOT NULL, used_at INTEGER);
+
+  CREATE TABLE oauth_tokens (token_hash TEXT PRIMARY KEY,
+    kind TEXT NOT NULL CHECK (kind IN ('access', 'refresh')),
+    grant_id TEXT NOT NULL, expires_at INTEGER NOT NULL,
+    created_at INTEGER NOT NULL, used_at INTEGER, revoked_at INTEGER);
+  CREATE INDEX oauth_tokens_grant ON oauth_tokens(grant_id);
+
+  CREATE TABLE oauth_grants (id TEXT PRIMARY KEY,
+    client_id TEXT NOT NULL, person_id TEXT NOT NULL REFERENCES people(id),
+    resource TEXT NOT NULL, scope TEXT NOT NULL,
+    created_at INTEGER NOT NULL, last_used_at INTEGER, revoked_at INTEGER);
+  CREATE INDEX oauth_grants_person ON oauth_grants(person_id);
+  `,
 ];

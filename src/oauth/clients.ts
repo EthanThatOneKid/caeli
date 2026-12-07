@@ -1,0 +1,135 @@
+// Who's asking: registered clients, and clients whose id is the URL of their
+// metadata document (fetched with guards against reaching private hosts).
+import type { Db } from "../db/open.ts";
+import { newId } from "../core/ids.ts";
+import type { Clock } from "../core/types.ts";
+import { type Client, getClient, putClient } from "./store.ts";
+
+const CACHE_MS = 24 * 60 * 60_000;
+const MAX_BYTES = 16 * 1024;
+const TIMEOUT_MS = 5_000;
+
+export class OAuthError extends Error {
+  readonly error: string;
+  constructor(error: string, description: string) {
+    super(description);
+    this.error = error;
+  }
+}
+
+/** Finds the client, fetching its metadata document when its id is an HTTPS URL. */
+export async function resolveClient(db: Db, now: Clock, clientId: string, fetcher: typeof fetch): Promise<Client> {
+  const known = getClient(db, clientId);
+  if (known && (known.kind === "registered" || now() - known.refreshedAt < CACHE_MS)) return known;
+  if (!isMetadataUrl(clientId)) throw new OAuthError("invalid_client", "Unknown client.");
+  const doc = await fetchMetadata(clientId, fetcher);
+  putClient(db, now, { clientId, kind: "metadata", name: doc.name, redirectUris: doc.redirectUris });
+  return getClient(db, clientId) as Client;
+}
+
+function isMetadataUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.pathname !== "/" && !url.hash && publicHost(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Refuses hosts that name this machine or a private network. Andromeda can't
+ * resolve DNS before fetching, so a public name pointing inward still gets
+ * through; HTTPS, the size cap and the timeout limit what that can do.
+ */
+export function publicHost(host: string): boolean {
+  const h = host.toLowerCase().replace(/^\[|\]$/g, "");
+  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return false;
+  if (/^[\d.]+$/.test(h)) {
+    const [a = 0, b = 0] = h.split(".").map(Number);
+    return !(a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224);
+  }
+  if (h.includes(":")) return false; // IPv6 literals: refuse rather than classify.
+  return h.includes(".");
+}
+
+interface Metadata {
+  name: string;
+  redirectUris: string[];
+}
+
+async function fetchMetadata(clientId: string, fetcher: typeof fetch): Promise<Metadata> {
+  let res: Response;
+  try {
+    res = await fetcher(clientId, {
+      headers: { Accept: "application/json" },
+      redirect: "error",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch {
+    throw new OAuthError("invalid_client", "Couldn't fetch the client's metadata document.");
+  }
+  if (!res.ok) throw new OAuthError("invalid_client", "The client's metadata document didn't load.");
+  const text = await res.text();
+  if (text.length > MAX_BYTES) throw new OAuthError("invalid_client", "The client's metadata document is too big.");
+  let doc: { client_id?: unknown; client_name?: unknown; redirect_uris?: unknown };
+  try {
+    doc = JSON.parse(text);
+  } catch {
+    throw new OAuthError("invalid_client", "The client's metadata document isn't JSON.");
+  }
+  if (doc.client_id !== clientId) throw new OAuthError("invalid_client", "The metadata document names a different client.");
+  return { name: clientName(doc.client_name, clientId), redirectUris: redirectUris(doc.redirect_uris) };
+}
+
+export interface Registration {
+  client_name?: unknown;
+  redirect_uris?: unknown;
+}
+
+/** Dynamic Client Registration (RFC 7591): deprecated in MCP, kept for clients that still use it. */
+export function register(db: Db, now: Clock, body: Registration): Client {
+  const clientId = `caeli-${newId()}`;
+  const uris = redirectUris(body.redirect_uris);
+  putClient(db, now, { clientId, kind: "registered", name: clientName(body.client_name, "An app"), redirectUris: uris });
+  return getClient(db, clientId) as Client;
+}
+
+function clientName(value: unknown, fallback: string): string {
+  return typeof value === "string" && value.trim() ? value.trim().slice(0, 80) : fallback;
+}
+
+function redirectUris(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length === 0 || value.length > 10) {
+    throw new OAuthError("invalid_redirect_uri", "Give one to ten redirect URIs.");
+  }
+  return value.map((v) => {
+    if (typeof v !== "string") throw new OAuthError("invalid_redirect_uri", "Redirect URIs must be strings.");
+    let url: URL;
+    try {
+      url = new URL(v);
+    } catch {
+      throw new OAuthError("invalid_redirect_uri", "A redirect URI isn't a URL.");
+    }
+    const local = url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]";
+    if (url.hash || (url.protocol !== "https:" && !(url.protocol === "http:" && local))) {
+      throw new OAuthError("invalid_redirect_uri", "Redirect URIs must be HTTPS, or http on localhost.");
+    }
+    return v;
+  });
+}
+
+/** True when every redirect URI stays on the person's own machine. */
+export function onlyLocal(client: Client): boolean {
+  return client.redirectUris.every((u) => /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(u));
+}
+
+/** PKCE S256: base64url(sha256(verifier)) must equal the challenge. */
+export async function pkceMatches(verifier: string, challenge: string): Promise<boolean> {
+  if (!/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) return false;
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  let binary = "";
+  for (const byte of digest) binary += String.fromCharCode(byte);
+  const encoded = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return encoded === challenge;
+}

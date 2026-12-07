@@ -16,12 +16,16 @@ export interface TestServer {
   deps: Deps;
   /** Who the fake GitHub says is signing in next. */
   github: { next: GithubUser };
+  /** Other URLs the server may fetch (client metadata documents), by URL. */
+  web: Map<string, unknown>;
   browser(): Browser;
   tick(ms: number): void;
 }
 
 export interface Browser {
   get(path: string): Promise<Response>;
+  /** Any request, with extra headers. */
+  send(path: string, init?: RequestInit): Promise<Response>;
   /** `origin` defaults to Caeli's own; pass another to act as a different site. */
   post(path: string, form?: Record<string, string>, origin?: string): Promise<Response>;
   /** Signs in through the GitHub flow as `user`. */
@@ -31,8 +35,11 @@ export interface Browser {
 export function server(): TestServer {
   let time = 1_800_000_000_000;
   const github = { next: { id: 1, login: "owner", name: "Owner" } as GithubUser };
+  const web = new Map<string, unknown>();
   const fakeGithub = (async (input: string | URL | Request) => {
-    if (String(input).endsWith("/access_token")) return Response.json({ access_token: "fake" });
+    const url = String(input);
+    if (web.has(url)) return Response.json(web.get(url));
+    if (url.endsWith("/access_token")) return Response.json({ access_token: "fake" });
     return Response.json(github.next);
   }) as typeof fetch;
   const config = loadConfig((name) => ({ OWNER_GITHUB_LOGIN: "owner" } as Record<string, string>)[name]);
@@ -42,6 +49,7 @@ export function server(): TestServer {
   const self: TestServer = {
     deps,
     github,
+    web,
     browser: () => browser((req) => app.fetch(req)),
     tick: (ms) => {
       time += ms;
@@ -73,6 +81,7 @@ function browser(fetchApp: (req: Request) => Promise<Response>): Browser {
   }
   const b: Browser = {
     get: (path) => send(path),
+    send,
     post: (path, form = {}, origin = ORIGIN) =>
       send(path, { method: "POST", body: new URLSearchParams(form), headers: { origin } }),
     async signIn(srv, user) {

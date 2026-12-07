@@ -4,6 +4,9 @@ import { SqliteRateLimitStore, SqliteSessionStore } from "persei/adapters/sqlite
 import type { Context } from "persei/context.ts";
 import type { PersonId } from "../core/types.ts";
 import { mountAuth } from "../web/auth.tsx";
+import { mountMcp } from "../mcp/route.ts";
+import { mountOAuth } from "../oauth/routes.tsx";
+import { mountConnect } from "../web/connect.tsx";
 import { mountLive } from "../web/live-route.ts";
 import { mountPeople } from "../web/people.tsx";
 import { mountThoughts } from "../web/thoughts.tsx";
@@ -47,6 +50,15 @@ export function buildApp(deps: Deps, mounts: Mount[] = []): App<AppState> {
     return next();
   });
   app.use((ctx, next) => {
+    if (!isMachine(ctx.path)) return next();
+    // Token routes use no cookies, so any origin may call them (browser-based MCP clients).
+    ctx.header("Access-Control-Allow-Origin", "*");
+    ctx.header("Access-Control-Allow-Headers", "Authorization, Content-Type, MCP-Protocol-Version, Mcp-Session-Id");
+    ctx.header("Access-Control-Expose-Headers", "WWW-Authenticate");
+    ctx.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    return ctx.method === "OPTIONS" ? ctx.noContent() : next();
+  });
+  app.use((ctx, next) => {
     ctx.header("X-Content-Type-Options", "nosniff");
     ctx.header("Referrer-Policy", "same-origin");
     if (!isMachine(ctx.path)) ctx.header("X-Frame-Options", "DENY");
@@ -61,6 +73,9 @@ export function buildApp(deps: Deps, mounts: Mount[] = []): App<AppState> {
   mountWrite(app, deps);
   mountThread(app, deps);
   mountLive(app, deps);
+  mountOAuth(app, deps);
+  mountMcp(app, deps);
+  mountConnect(app, deps);
   for (const mount of mounts) mount(app, deps);
   return app;
 }
