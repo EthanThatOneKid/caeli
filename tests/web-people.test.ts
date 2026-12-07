@@ -4,6 +4,16 @@ import { assert, assertEquals, test } from "./harness.ts";
 const OWNER = { id: 1, login: "owner", name: "Owner" };
 const MIA = { id: 2, login: "mia", name: "Mia" };
 
+test("web: privacy and terms are public", async () => {
+  const s = server();
+  for (const path of ["/privacy", "/terms"]) {
+    const res = await s.browser().get(path);
+    assertEquals(res.status, 200);
+    assert((await res.text()).includes("Alpha draft"), `${path} is marked a draft`);
+    assert((res.headers.get("content-security-policy") ?? "").includes("frame-ancestors 'none'"), "has a CSP");
+  }
+});
+
 test("web: pages need sign-in", async () => {
   const s = server();
   const res = await s.browser().get("/people");

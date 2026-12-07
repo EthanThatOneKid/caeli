@@ -7,6 +7,7 @@ import { mountAuth } from "../web/auth.tsx";
 import { mountMcp } from "../mcp/route.ts";
 import { mountOAuth } from "../oauth/routes.tsx";
 import { mountConnect } from "../web/connect.tsx";
+import { mountLegal } from "../web/legal.tsx";
 import { mountLive } from "../web/live-route.ts";
 import { mountPeople } from "../web/people.tsx";
 import { mountThoughts } from "../web/thoughts.tsx";
@@ -61,7 +62,12 @@ export function buildApp(deps: Deps, mounts: Mount[] = []): App<AppState> {
   app.use((ctx, next) => {
     ctx.header("X-Content-Type-Options", "nosniff");
     ctx.header("Referrer-Policy", "same-origin");
-    if (!isMachine(ctx.path)) ctx.header("X-Frame-Options", "DENY");
+    if (!isMachine(ctx.path)) {
+      ctx.header("X-Frame-Options", "DENY");
+      // No form-action: Chrome applies it to the consent page's redirect back to the assistant.
+      ctx.header("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+    }
+    if (config.production) ctx.header("Strict-Transport-Security", "max-age=31536000");
     return next();
   });
   app.use(serveStatic<AppState>({ root: "assets", prefix: "/assets", maxAgeSeconds: 3600 }));
@@ -76,6 +82,7 @@ export function buildApp(deps: Deps, mounts: Mount[] = []): App<AppState> {
   mountOAuth(app, deps);
   mountMcp(app, deps);
   mountConnect(app, deps);
+  mountLegal(app, deps);
   for (const mount of mounts) mount(app, deps);
   return app;
 }

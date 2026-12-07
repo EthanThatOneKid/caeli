@@ -31,3 +31,26 @@ jobs:
           chmod +x /usr/local/bin/andromeda
       - name: Tests
         run: sh scripts/test.sh
+
+  deploy:
+    # Merging to main deploys to Fly once the checks pass.
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: deploy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+        with:
+          version: "0.5.27"
+      - name: Deploy
+        run: flyctl deploy --remote-only --ha=false
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      - name: Check it's up
+        run: |
+          for i in 1 2 3 4 5 6; do
+            curl -fsS https://caeli.etok.me/healthz && exit 0
+            sleep 10
+          done
+          exit 1
