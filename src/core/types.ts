@@ -73,6 +73,8 @@ export interface ThoughtFilter {
   /** Only top thoughts, no replies. */
   topOnly?: boolean;
   before?: number;
+  /** Only thoughts created after this time (oldest-first paging). */
+  after?: number;
   limit: number;
 }
 

@@ -39,6 +39,9 @@ export function mountAuth(app: App<AppState>, deps: Deps): void {
       );
       await ctx.state.session.regenerate();
       ctx.state.session.set("personId", result.personId);
+      const returnTo = ctx.state.session.get("returnTo");
+      ctx.state.session.delete("returnTo");
+      if (typeof returnTo === "string" && returnTo.startsWith("/oauth/authorize?")) return ctx.redirect(returnTo);
       return ctx.redirect(result.created ? "/people?welcome=1" : "/");
     } catch (error) {
       if (error instanceof CaeliError) return page(ctx, <SignIn message="invite" />, 403);
