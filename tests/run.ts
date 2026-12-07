@@ -6,6 +6,7 @@ import "./config.test.ts";
 import "./visible.test.ts";
 import "./accounts.test.ts";
 import "./web-people.test.ts";
+import "./web-thoughts.test.ts";
 
 const failed = await runAll(args[0] ?? "");
 exit(failed === 0 ? 0 : 1);
