@@ -44,11 +44,38 @@ npm install && npm run persei   # dev tooling, and Persei's sources for types
 npm run check                   # type check
 npm test                        # tests, under Andromeda
 npm run test:wsl                # the same, under Linux Andromeda in WSL (see below)
+npm run test:e2e                # the end-to-end journey on real ports (test:e2e:wsl on Windows)
 npm run dev                     # http://localhost:8080, reads .env.local
 ```
 
 On Windows, Andromeda 0.2.0 doesn't parse JSX in imported `.tsx` files, so
 the web tests fail there; `npm run test:wsl` runs them in WSL instead.
+
+### How it's tested
+
+Everything runs on Andromeda, with no test framework.
+
+- **Model check** (`tests/model.test.ts`): random histories of shares,
+  replies, edits, trash, deletes, reader removals and time passing. After
+  every step, what each person sees (including a stranger) is compared with a
+  separate model of the rules in `tests/model.ts`. A failure prints its seed,
+  and `MODEL_SEED=<n>` replays it. Raise `MODEL_RUNS` and `MODEL_STEPS` for a
+  longer search.
+- **Unit and web tests**: the rest of `tests/`, driving the whole app in
+  memory.
+- **End to end** (`tests/e2e/`): Caeli, built as `server.tsx` builds it with
+  its own SQLite file and background jobs, plus a fake GitHub, both on real
+  ports. Two people sign in through GitHub and become contacts by invite. Each
+  connects an assistant (registration, PKCE, tokens). Then they share, wait out
+  the real hold, reply, mark things done and remove a reader, all over MCP. A
+  second server opened on the same database keeps every person, thought and
+  token.
+
+Andromeda 0.2.0's `fetch` and `WebSocket` act like a browser's: they won't send
+`Cookie`, `Origin` or `Referer` headers. So the person's own browser steps in
+the end-to-end test (sign-in pages, invite, consent, removing a reader) go
+through the in-memory browser. Everything an assistant or GitHub does goes
+over the network.
 
 Merging to `main` deploys to Fly.io (`fly.toml`, `Dockerfile`) once CI
 passes. The database lives on the `caeli_data` volume, snapshotted daily and

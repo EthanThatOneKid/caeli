@@ -8,6 +8,7 @@ import "./accounts.test.ts";
 import "./web-people.test.ts";
 import "./web-thoughts.test.ts";
 import "./mcp.test.ts";
+import "./model.test.ts";
 
 const failed = await runAll(args[0] ?? "");
 exit(failed === 0 ? 0 : 1);

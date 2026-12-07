@@ -58,12 +58,13 @@ export function server(): TestServer {
   return self;
 }
 
-function browser(fetchApp: (req: Request) => Promise<Response>): Browser {
+/** A browser with its own cookie jar, talking to `fetchApp` as if from `origin`. */
+export function browser(fetchApp: (req: Request) => Promise<Response>, origin = ORIGIN): Browser {
   const jar = new Map<string, string>();
   async function send(path: string, init: RequestInit = {}): Promise<Response> {
     const headers = new Headers(init.headers);
     if (jar.size) headers.set("cookie", [...jar].map(([k, v]) => `${k}=${v}`).join("; "));
-    const req = new Request(new URL(path, ORIGIN), { method: init.method, body: init.body });
+    const req = new Request(new URL(path, origin), { method: init.method, body: init.body });
     // Andromeda's Request ignores init.headers, so set them on the instance.
     Object.defineProperty(req, "headers", { value: headers });
     const res = await fetchApp(req);
@@ -80,8 +81,8 @@ function browser(fetchApp: (req: Request) => Promise<Response>): Browser {
   const b: Browser = {
     get: (path) => send(path),
     send,
-    post: (path, form = {}, origin = ORIGIN) =>
-      send(path, { method: "POST", body: new URLSearchParams(form), headers: { origin } }),
+    post: (path, form = {}, from = origin) =>
+      send(path, { method: "POST", body: new URLSearchParams(form), headers: { origin: from } }),
     async signIn(srv, user) {
       srv.github.next = user;
       const start = await send("/auth/github");

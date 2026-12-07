@@ -56,4 +56,6 @@ declare module "andromeda:fs" {
   }
   export function readDirSync(path: string): DirEntry[];
   export function readTextFileSync(path: string): string;
+  export function existsSync(path: string): boolean;
+  export function removeSync(path: string): void;
 }
