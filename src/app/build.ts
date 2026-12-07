@@ -4,7 +4,11 @@ import { SqliteRateLimitStore, SqliteSessionStore } from "persei/adapters/sqlite
 import type { Context } from "persei/context.ts";
 import type { PersonId } from "../core/types.ts";
 import { mountAuth } from "../web/auth.tsx";
+import { mountLive } from "../web/live-route.ts";
 import { mountPeople } from "../web/people.tsx";
+import { mountThoughts } from "../web/thoughts.tsx";
+import { mountThread } from "../web/thread.tsx";
+import { mountWrite } from "../web/write.tsx";
 import type { AppState, Deps } from "./deps.ts";
 
 /** Routes that machines call with tokens, not browsers with cookies: no CSRF check. */
@@ -53,6 +57,10 @@ export function buildApp(deps: Deps, mounts: Mount[] = []): App<AppState> {
 
   mountAuth(app, deps);
   mountPeople(app, deps);
+  mountThoughts(app, deps);
+  mountWrite(app, deps);
+  mountThread(app, deps);
+  mountLive(app, deps);
   for (const mount of mounts) mount(app, deps);
   return app;
 }
