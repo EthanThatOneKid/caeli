@@ -152,10 +152,8 @@ Caeli is the evening sky: the hour when people gather after the day. It
 should feel calm and personal, closer to a letter than a feed. People's own
 words are the center of every page, and the interface steps back.
 
-Caeli belongs to the [Andromeda](https://tryandromeda.dev/) family and shares
-its logo, [`logo.svg`](https://tryandromeda.dev/logo.svg): a gold star on a
-dark circle. The palette takes its gold from that star and its dusk from the
-Andromeda site.
+Caeli is built on [Andromeda](https://tryandromeda.dev/) but has its own
+mark: a gold evening star. Its dusk colors come from the Andromeda site.
 
 ## Colors
 
@@ -180,9 +178,8 @@ and dark themes.
 
 Shared by both themes:
 
-- **Vesper (#FFB800):** the evening star, gold from the Andromeda logo. It is
-  the only color that asks for action. Vesper deep (#FF9900), the logo's
-  second gold, is its hover state. Night text (#141A2E) goes on vesper in
+- **Vesper (#FFB800):** the evening star. It is
+  the only color that asks for action. Vesper deep (#FF9900) is its hover state. Night text (#141A2E) goes on vesper in
   both themes.
 - **Error (#B3261E):** a fill with white text, for failures only.
 
