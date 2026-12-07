@@ -19,6 +19,8 @@ jobs:
       - run: npm ci
       - name: Fetch Persei at the pinned commit
         run: sh scripts/fetch-persei.sh
+      - name: Read path
+        run: node scripts/check-reads.mjs
       - name: Type check
         run: npx tsc -p tsconfig.json
       - name: Install Andromeda 0.2.0

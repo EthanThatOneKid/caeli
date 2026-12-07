@@ -1,0 +1,64 @@
+// Schema changes, applied in order. Never edit a shipped migration; add one.
+// PRAGMA user_version records how many have run.
+
+export const migrations: string[] = [
+  `
+  CREATE TABLE people (id TEXT PRIMARY KEY, name TEXT NOT NULL,
+    created_at INTEGER NOT NULL, deleted_at INTEGER);
+
+  CREATE TABLE identities (id TEXT PRIMARY KEY,
+    person_id TEXT NOT NULL REFERENCES people(id),
+    kind TEXT NOT NULL CHECK (kind IN ('phone', 'passkey', 'github')),
+    subject TEXT NOT NULL, login TEXT,
+    created_at INTEGER NOT NULL, last_used_at INTEGER, UNIQUE (kind, subject));
+  CREATE INDEX identities_person ON identities(person_id);
+
+  CREATE TABLE contacts (owner_id TEXT NOT NULL REFERENCES people(id),
+    person_id TEXT NOT NULL REFERENCES people(id), name TEXT NOT NULL,
+    created_at INTEGER NOT NULL, PRIMARY KEY (owner_id, person_id));
+  CREATE INDEX contacts_name ON contacts(owner_id, name);
+
+  CREATE TABLE invites (token_hash TEXT PRIMARY KEY,
+    from_id TEXT NOT NULL REFERENCES people(id), note TEXT,
+    created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
+    accepted_by TEXT REFERENCES people(id), accepted_at INTEGER);
+  CREATE INDEX invites_from ON invites(from_id, created_at);
+
+  CREATE TABLE constellations (id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES people(id), name TEXT NOT NULL,
+    created_at INTEGER NOT NULL, deleted_at INTEGER);
+  CREATE INDEX constellations_owner ON constellations(owner_id);
+  CREATE TABLE constellation_members (
+    constellation_id TEXT NOT NULL REFERENCES constellations(id),
+    person_id TEXT NOT NULL REFERENCES people(id), added_at INTEGER NOT NULL,
+    PRIMARY KEY (constellation_id, person_id));
+  CREATE INDEX members_person ON constellation_members(person_id);
+
+  CREATE TABLE thoughts (id TEXT PRIMARY KEY,
+    author_id TEXT NOT NULL REFERENCES people(id),
+    root_id TEXT NOT NULL, parent_id TEXT REFERENCES thoughts(id),
+    constellation_id TEXT REFERENCES constellations(id),
+    current_version INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL, trashed_at INTEGER, purged_at INTEGER);
+  CREATE INDEX thoughts_root ON thoughts(root_id, created_at);
+  CREATE INDEX thoughts_author ON thoughts(author_id, created_at);
+  CREATE INDEX thoughts_trash ON thoughts(trashed_at) WHERE trashed_at IS NOT NULL;
+
+  CREATE TABLE thought_versions (thought_id TEXT NOT NULL REFERENCES thoughts(id),
+    version INTEGER NOT NULL, words TEXT NOT NULL,
+    typed_by TEXT NOT NULL CHECK (typed_by IN ('person', 'assistant')),
+    created_at INTEGER NOT NULL, PRIMARY KEY (thought_id, version));
+  CREATE VIRTUAL TABLE thought_search USING fts5(words, thought_id UNINDEXED);
+
+  CREATE TABLE recipients (thought_id TEXT NOT NULL REFERENCES thoughts(id),
+    person_id TEXT NOT NULL REFERENCES people(id), created_at INTEGER NOT NULL,
+    visible_at INTEGER NOT NULL, removed_at INTEGER,
+    done_version INTEGER, done_at INTEGER, PRIMARY KEY (thought_id, person_id));
+  CREATE INDEX recipients_waiting ON recipients(person_id, done_version, visible_at);
+
+  CREATE TABLE links (thought_id TEXT NOT NULL REFERENCES thoughts(id),
+    position INTEGER NOT NULL, url TEXT NOT NULL
+      CHECK (url LIKE 'https://%' OR url LIKE 'http://%'),
+    anchor TEXT, PRIMARY KEY (thought_id, position));
+  `,
+];

@@ -3,6 +3,7 @@ import { args, exit } from "andromeda:process";
 import { runAll } from "./harness.ts";
 
 import "./config.test.ts";
+import "./visible.test.ts";
 
 const failed = await runAll(args[0] ?? "");
 exit(failed === 0 ? 0 : 1);
