@@ -1,4 +1,4 @@
-# Caeli
+# <img src="assets/logo.svg" alt="" width="40" height="40" align="top"> Caeli
 
 *Caeli* is Latin for "of the sky".
 
@@ -20,6 +20,12 @@ Caeli runs on [Andromeda](https://github.com/tryandromeda/andromeda) with the
 - **Live updates:** WebSockets push new thoughts and replies to open pages.
 - **Storage:** SQLite, through Persei's adapter, for people, thoughts,
   recipients, replies, and read state.
+
+## Design
+
+[`DESIGN.md`](DESIGN.md) is the design system, in the
+[DESIGN.md format](https://github.com/google-labs-code/design.md). CI lints it
+on every pull request.
 
 ## Setup
 

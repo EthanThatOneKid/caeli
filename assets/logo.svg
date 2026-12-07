@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Caeli">
+  <path class="ink" d="M72.6 27.4L39.1 19.9L18 50L39.1 80.1L72.6 72.6" fill="none" stroke="#141A2E" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle class="dot" cx="39.1" cy="19.9" r="5.5" fill="#141A2E"/>
+  <circle class="dot" cx="18" cy="50" r="5.5" fill="#141A2E"/>
+  <circle class="dot" cx="39.1" cy="80.1" r="5.5" fill="#141A2E"/>
+  <circle class="dot" cx="72.6" cy="72.6" r="5.5" fill="#141A2E"/>
+  <path d="M72.6 13.4C73.7 23.3 76.7 26.3 86.6 27.4C76.7 28.5 73.7 31.5 72.6 41.4C71.5 31.5 68.5 28.5 58.6 27.4C68.5 26.3 71.5 23.3 72.6 13.4Z" fill="#FFB800"/>
+</svg>
