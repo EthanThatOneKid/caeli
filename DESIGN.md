@@ -7,6 +7,7 @@ colors:
   primary: "{colors.vesper}"
   vesper-deep: "#FF9900"
   on-vesper: "#141A2E"
+  vesper-line: "#A86F00"
   error: "#B3261E"
   on-error: "#FFFFFF"
   light:
@@ -21,6 +22,8 @@ colors:
     text: "#F6F4EF"
     dusk: "#ABB2BF"
     haze: "#2E3550"
+    error: "#FFB4AB"
+    on-error: "#690005"
 typography:
   thought-lg:
     fontFamily: Source Serif 4
@@ -34,10 +37,15 @@ typography:
     lineHeight: 1.5
   headline:
     fontFamily: system-ui
-    fontSize: 1.25rem
+    fontSize: 1.5rem
+    fontWeight: "600"
+    lineHeight: 1.25
+    letterSpacing: -0.01em
+  subhead:
+    fontFamily: system-ui
+    fontSize: 1.125rem
     fontWeight: "600"
     lineHeight: 1.3
-    letterSpacing: -0.01em
   body-md:
     fontFamily: system-ui
     fontSize: 1rem
@@ -144,6 +152,20 @@ components:
   divider-dark:
     backgroundColor: "{colors.dark.haze}"
     height: 1px
+  focus-ring-light:
+    backgroundColor: "{colors.vesper-line}"
+    height: 2px
+  focus-ring-dark:
+    backgroundColor: "{colors.vesper}"
+    height: 2px
+  error-light:
+    backgroundColor: "{colors.error}"
+    textColor: "{colors.on-error}"
+    rounded: "{rounded.md}"
+  error-dark:
+    backgroundColor: "{colors.dark.error}"
+    textColor: "{colors.dark.on-error}"
+    rounded: "{rounded.md}"
 ---
 
 ## Overview
@@ -191,10 +213,15 @@ Shared by both themes:
 - **Vesper (#FFB800):** the evening star. It is
   the only color that asks for action. Vesper deep (#FF9900) is its hover state. Night text (#141A2E) goes on vesper in
   both themes.
-- **Error (#B3261E):** a fill with white text, for failures only.
+- **Error:** for failures only. In light it is #B3261E, with white text on
+  it. In dark it is #FFB4AB, with #690005 text on it, because the light red
+  is too dark to read on a night card.
 
 Vesper is a fill, never a text color: gold text on the light page is too faint
 to read. Keep the rule in dark too, so the two themes behave the same.
+
+Link underlines and the focus ring use **vesper line**: #A86F00 in light, a
+darker gold that keeps 3:1 against the page, and vesper itself in dark.
 
 Components that change with the theme come in pairs, such as
 `thought-card-light` and `thought-card-dark`. Components without a suffix,
@@ -205,6 +232,11 @@ such as `button-primary`, are the same in both.
 Two voices. People's thoughts and replies are set in **Source Serif 4**, so
 they read like writing. Everything the interface says (buttons, names,
 times, headings) uses the system sans, the same stack tryandromeda.dev uses.
+Caeli serves Source Serif 4 itself (Latin, variable weight), so nobody falls
+back to Georgia.
+
+Page titles (headline, 1.5rem) and section headings (subhead, 1.125rem) sit
+clearly above body text, so a page reads in order at a glance.
 
 Thoughts get a comfortable line height (1.5). Keep lines between 50 and 75
 characters.
