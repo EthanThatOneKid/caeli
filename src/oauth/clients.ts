@@ -119,6 +119,30 @@ function redirectUris(value: unknown): string[] {
   });
 }
 
+/**
+ * redirectAllowed says whether a client registered this redirect URI. On an
+ * http loopback address the port may differ (RFC 8252, section 7.3): apps on
+ * the person's machine, like Claude Code, pick a free port at each sign-in.
+ */
+export function redirectAllowed(client: Client, uri: string): boolean {
+  if (client.redirectUris.includes(uri)) return true;
+  const asked = withoutPort(uri);
+  return asked !== null && client.redirectUris.some((r) => withoutPort(r) === asked);
+}
+
+/** An http loopback URI with its port taken out, or null for any other URI. */
+function withoutPort(uri: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(uri);
+  } catch {
+    return null;
+  }
+  const local = url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]";
+  if (url.protocol !== "http:" || !local || url.username || url.password || url.hash) return null;
+  return `http://${url.hostname}${url.pathname}${url.search}`;
+}
+
 /** True when every redirect URI stays on the person's own machine. */
 export function onlyLocal(client: Client): boolean {
   return client.redirectUris.every((u) => /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(u));
