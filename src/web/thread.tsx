@@ -9,7 +9,7 @@ import { MAX_WORDS } from "../core/write.ts";
 import { requireViewer } from "./auth.tsx";
 import { Page, page, when } from "./layout.tsx";
 import { field, readForm, takeFlash } from "./people.tsx";
-import { ThoughtCard } from "./thought-card.tsx";
+import { ThoughtCard, Words } from "./thought-card.tsx";
 import { Notice } from "./thoughts.tsx";
 
 export function mountThread(app: App<AppState>, deps: Deps): void {
@@ -38,7 +38,7 @@ export function mountThread(app: App<AppState>, deps: Deps): void {
         {versions.slice().reverse().map((v) => (
           <article className="card">
             <div className="meta"><span>Version {v.version}</span><span>{when(v.createdAt)}</span></div>
-            <p className="words">{v.words}</p>
+            <Words words={v.words} links={[]} />
           </article>
         ))}
       </Page>

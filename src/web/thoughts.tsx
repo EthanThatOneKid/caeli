@@ -7,7 +7,7 @@ import { readVisible } from "../core/visible.ts";
 import { requireViewer } from "./auth.tsx";
 import { Page, page, when } from "./layout.tsx";
 import { takeFlash } from "./people.tsx";
-import { ThoughtCard } from "./thought-card.tsx";
+import { ThoughtCard, Words } from "./thought-card.tsx";
 
 const PAGE_SIZE = 50;
 const LIVE = ["/assets/live.js"];
@@ -90,7 +90,7 @@ function Listing({ items, now, more }: { items: ThoughtView[]; now: number; more
 function TrashItem({ t, until }: { t: ThoughtView; until: number }) {
   return (
     <article className="card">
-      <p className="words">{t.words}</p>
+      <Words words={t.words ?? ""} links={[]} />
       <div className="actions">
         <span className="label">Gone for good {when(until)}</span>
         <form method="post" action={`/t/${t.id}/restore`} className="inline">

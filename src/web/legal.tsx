@@ -42,7 +42,8 @@ function Privacy({ signedIn }: { signedIn: boolean }) {
       <h2>Deleting</h2>
       <p>
         Deleted thoughts sit in your trash for 30 days, then are deleted for good. Copies can stay in encrypted
-        backups for up to 14 more days. To delete your whole account during alpha, email{" "}
+        backups for up to 14 more days. To delete your whole account, use "Delete my account" on the People
+        page: everything you wrote is deleted for good at once. Questions:{" "}
         <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
       </p>
       <h2>Where it lives</h2>

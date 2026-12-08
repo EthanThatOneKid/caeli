@@ -63,6 +63,7 @@ export function Page({ title, current, signedIn, scripts = [], children }: PageP
             )
             : null}
         </footer>
+        <script type="module" src="/assets/time.js"></script>
         {scripts.map((src) => <script type="module" src={src}></script>)}
       </body>
     </html>
@@ -74,7 +75,7 @@ export function page(ctx: AppContext, vnode: unknown, status = 200): Response {
   return ctx.html(`<!DOCTYPE html>${renderToString(vnode)}`, { status });
 }
 
-/** Shows a time the way people read it, in UTC until we know their zone. */
+/** A time in UTC; assets/time.js shows it in the reader's own zone. */
 export function when(ms: number): string {
   return new Date(ms).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 }
