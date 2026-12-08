@@ -40,7 +40,9 @@ test("web: sharing shows who reads it first, then holds it a minute", async () =
   assert((await text(owner, thread)).includes("Mia will see it at"), "tells when");
   assert(!(await text(mia, "/")).includes("dinner at 7?"), "held");
   s.tick(HOLD);
-  assert((await text(mia, "/")).includes("dinner at 7?"), "arrives after the hold");
+  const waiting = await text(mia, "/");
+  assert(waiting.includes("dinner at 7?"), "arrives after the hold");
+  assert(waiting.includes('class="unread" role="img" aria-label="Waiting for you"'), "the unread dot is announced");
   await mia.post(`${thread}/done`);
   assert(!(await text(mia, "/")).includes("dinner at 7?"), "done clears it");
 });

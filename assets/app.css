@@ -20,24 +20,27 @@
 body { margin: 0; background: var(--page); color: var(--text); font: 400 1rem/1.5 var(--sans); }
 a { color: inherit; text-decoration-color: var(--vesper-line); text-underline-offset: 3px; }
 :focus-visible { outline: 2px solid var(--vesper-line); outline-offset: 2px; }
-.wrap { max-width: 40rem; margin: 0 auto; padding: 0 var(--md) var(--md); }
-header.top { display: flex; align-items: center; gap: var(--md); padding: var(--sm) var(--md); max-width: 40rem; margin: 0 auto; }
+.wrap { max-width: 36rem; margin: 0 auto; padding: 0 var(--md) var(--md); }
+header.top { display: flex; align-items: center; gap: var(--md); padding: var(--sm) var(--md); max-width: 36rem; margin: 0 auto; }
 header.top .brand { display: flex; align-items: center; gap: var(--sm); font-weight: 600; text-decoration: none; }
 header.top nav { display: flex; gap: var(--md); margin-left: auto; font: 500 0.875rem/1.4 var(--sans); }
 header.top nav a { text-decoration: none; color: var(--dusk); }
 header.top nav a[aria-current="page"] { color: var(--text); text-decoration: underline; text-decoration-color: var(--vesper-line); }
 h1 { font: 600 1.5rem/1.25 var(--sans); letter-spacing: -0.01em; margin: var(--md) 0 var(--sm); }
 h2 { font: 600 1.125rem/1.3 var(--sans); margin: var(--lg) 0 var(--xs); }
+h1, h2 { text-wrap: balance; }
+p, li, .words { text-wrap: pretty; }
 .dusk, small { color: var(--dusk); }
-.label { font: 500 0.75rem/1.4 var(--sans); letter-spacing: 0.02em; color: var(--dusk); }
+.label { font: 500 0.8125rem/1.4 var(--sans); letter-spacing: 0.01em; color: var(--dusk); }
 .card { background: var(--card); border: 1px solid var(--haze); border-radius: var(--r-md); padding: var(--sm) var(--md); margin: 0 0 var(--sm); }
 .card.reply { margin-left: var(--lg); }
 .card.deleted { color: var(--dusk); font-style: italic; }
 .words { font: 400 1.0625rem/1.5 var(--serif); white-space: pre-wrap; overflow-wrap: anywhere; margin: var(--xs) 0; }
 .words.lg { font-size: 1.1875rem; }
-.meta { display: flex; flex-wrap: wrap; gap: var(--sm); align-items: center; font: 500 0.75rem/1.4 var(--sans); letter-spacing: 0.02em; color: var(--dusk); }
-.unread { width: 8px; height: 8px; border-radius: 9999px; background: var(--vesper); display: inline-block; }
-.chip { border: 1px solid var(--haze); border-radius: 9999px; padding: 0 var(--sm); }
+.meta { display: flex; flex-wrap: wrap; gap: var(--sm); align-items: center; font: 500 0.8125rem/1.4 var(--sans); letter-spacing: 0.01em; color: var(--dusk); }
+/* The edge keeps the dot at 3:1 on the light page; gold alone is too faint. */
+.unread { width: 8px; height: 8px; border-radius: 9999px; background: var(--vesper); border: 1px solid var(--vesper-line); display: inline-block; }
+.chip { border: 1px solid var(--haze); border-radius: 9999px; padding: 2px var(--sm); }
 hr, .divider { border: 0; border-top: 1px solid var(--haze); margin: var(--md) 0; }
 button, .button { font: 500 0.875rem/1.4 var(--sans); border-radius: var(--r-md); padding: 6px var(--md); border: 1px solid var(--haze); background: transparent; color: var(--text); cursor: pointer; text-decoration: none; display: inline-block; }
 button.primary, .button.primary { background: var(--vesper); color: var(--on-vesper); border-color: var(--vesper); }
@@ -62,6 +65,6 @@ ul.plain { list-style: none; padding: 0; margin: 0; }
 ul.plain li { padding: 6px 0; border-bottom: 1px solid var(--haze); display: flex; gap: var(--sm); align-items: center; flex-wrap: wrap; }
 code.token { overflow-wrap: anywhere; font-size: 0.875rem; }
 pre { background: var(--card); border: 1px solid var(--haze); border-radius: var(--r-sm); padding: var(--sm) var(--md); overflow-x: auto; font-size: 0.875rem; }
-footer { max-width: 40rem; margin: var(--lg) auto; padding: var(--md); color: var(--dusk); font-size: 0.875rem; }
+footer { max-width: 36rem; margin: var(--lg) auto; padding: var(--md); color: var(--dusk); font-size: 0.875rem; }
 @media (prefers-reduced-motion: no-preference) { .card.new { animation: arrive 400ms ease-out; } }
 @keyframes arrive { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

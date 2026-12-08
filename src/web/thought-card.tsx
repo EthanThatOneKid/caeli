@@ -21,7 +21,7 @@ export function ThoughtCard({ t, threadLink, doneButton, now }: CardProps) {
   return (
     <article className={t.replyTo ? "card reply" : "card"} id={`t-${t.id}`}>
       <div className="meta">
-        {t.done === false ? <span className="unread" title="Waiting for you" /> : null}
+        {t.done === false ? <span className="unread" role="img" aria-label="Waiting for you" title="Waiting for you" /> : null}
         <strong>{t.author.name}</strong>
         <span>{when(t.createdAt)}</span>
         {t.edited ? <a href={`/t/${t.id}/versions`}>edited</a> : null}
