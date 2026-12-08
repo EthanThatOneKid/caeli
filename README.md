@@ -37,7 +37,7 @@ on every pull request.
 
 ## Setup
 
-Needs [Andromeda](https://github.com/tryandromeda/andromeda) 0.2.0 on your
+Needs [Andromeda](https://github.com/tryandromeda/andromeda) 0.2.2 on your
 `PATH` and Node.js for type checks.
 
 ```sh
@@ -49,7 +49,8 @@ npm run test:e2e                # the end-to-end journey on real ports (test:e2e
 npm run dev                     # http://localhost:8080, reads .env.local
 ```
 
-On Windows, Andromeda 0.2.0 doesn't parse JSX in imported `.tsx` files, so
+On Windows, Andromeda doesn't parse JSX in imported `.tsx` files
+([andromeda#237](https://github.com/tryandromeda/andromeda/issues/237)), so
 the web tests fail there; `npm run test:wsl` runs them in WSL instead.
 
 ### How it's tested
@@ -72,8 +73,9 @@ Everything runs on Andromeda, with no test framework.
   second server opened on the same database keeps every person, thought and
   token.
 
-Andromeda 0.2.0's `fetch` and `WebSocket` act like a browser's: they won't send
-`Cookie`, `Origin` or `Referer` headers. So the person's own browser steps in
+Andromeda's `fetch` and `WebSocket` act like a browser's: they won't send
+`Cookie`, `Origin` or `Referer` headers
+([andromeda#238](https://github.com/tryandromeda/andromeda/issues/238)). So the person's own browser steps in
 the end-to-end test (sign-in pages, invite, consent, removing a reader) go
 through the in-memory browser. Everything an assistant or GitHub does goes
 over the network.
