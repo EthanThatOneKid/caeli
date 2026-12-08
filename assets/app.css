@@ -57,6 +57,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; }
 ul.plain { list-style: none; padding: 0; margin: 0; }
 ul.plain li { padding: 6px 0; border-bottom: 1px solid var(--haze); display: flex; gap: var(--sm); align-items: center; flex-wrap: wrap; }
 code.token { overflow-wrap: anywhere; font-size: 0.875rem; }
+pre { background: var(--card); border: 1px solid var(--haze); border-radius: var(--r-sm); padding: var(--sm) var(--md); overflow-x: auto; font-size: 0.875rem; }
 footer { max-width: 40rem; margin: var(--lg) auto; padding: var(--md); color: var(--dusk); font-size: 0.875rem; }
 @media (prefers-reduced-motion: no-preference) { .card.new { animation: arrive 400ms ease-out; } }
 @keyframes arrive { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
