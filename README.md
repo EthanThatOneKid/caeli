@@ -16,7 +16,8 @@ Caeli runs on [Andromeda](https://github.com/tryandromeda/andromeda) with the
 
 - **Connector:** an MCP endpoint at `/mcp`, so Claude and ChatGPT can save,
   share, read, and reply to thoughts. Caeli is its own OAuth server; each
-  person signs in and approves the app.
+  person signs in and approves the app. Setup for Claude, Claude Code, Codex
+  and ChatGPT: [caeli.etok.me/docs/connectors](https://caeli.etok.me/docs/connectors).
 - **Web app:** server-rendered pages: what's waiting, your thoughts, writing
   (with a preview of who reads it), threads, trash, search, people and
   constellations.

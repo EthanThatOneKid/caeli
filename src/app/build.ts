@@ -8,6 +8,7 @@ import { mountMcp } from "../mcp/route.ts";
 import { mountOAuth } from "../oauth/routes.tsx";
 import { mountConnect } from "../web/connect.tsx";
 import { mountDeleteAccount } from "../web/delete-account.tsx";
+import { mountDocs } from "../web/docs.tsx";
 import { mountLegal } from "../web/legal.tsx";
 import { mountLive } from "../web/live-route.ts";
 import { mountPeople } from "../web/people.tsx";
@@ -85,6 +86,7 @@ export function buildApp(deps: Deps, mounts: Mount[] = []): App<AppState> {
   mountMcp(app, deps);
   mountConnect(app, deps);
   mountLegal(app, deps);
+  mountDocs(app, deps);
   for (const mount of mounts) mount(app, deps);
   return app;
 }

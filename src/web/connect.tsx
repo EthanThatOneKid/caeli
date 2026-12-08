@@ -30,12 +30,8 @@ function ConnectPage({ url, connections }: { url: string; connections: Connectio
       <h1>Use Caeli from your AI assistant</h1>
       <p>Add this address as a custom connector:</p>
       <p className="notice"><code className="token">{url}</code></p>
-      <h2>Claude</h2>
-      <p>Settings → Connectors → Add custom connector. Paste the address, then sign in to Caeli and allow it.</p>
-      <h2>ChatGPT</h2>
       <p>
-        Custom connectors need developer mode, which not every ChatGPT plan has, and its menu has moved over time.
-        Where you can add a custom MCP connector, paste the address and choose OAuth.
+        Steps for Claude, Claude Code, Codex and ChatGPT are in the <a href="/docs/connectors">connector docs</a>.
       </p>
       <p className="dusk">
         Your assistant saves your words as you said them and marks anything it wrote itself. Before sharing, it shows

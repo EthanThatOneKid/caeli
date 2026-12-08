@@ -50,7 +50,7 @@ export function Page({ title, current, signedIn, scripts = [], children }: PageP
         </header>
         <main className="wrap">{children}</main>
         <footer>
-          Caeli is in alpha. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> ·{" "}
+          Caeli is in alpha. <a href="/docs">Docs</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> ·{" "}
           <a href="https://github.com/EthanThatOneKid/caeli" rel="noopener noreferrer">GitHub</a>
           {signedIn
             ? (
