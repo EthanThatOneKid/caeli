@@ -58,10 +58,10 @@ typography:
     lineHeight: 1.4
   label-sm:
     fontFamily: system-ui
-    fontSize: 0.75rem
+    fontSize: 0.8125rem
     fontWeight: "500"
     lineHeight: 1.4
-    letterSpacing: 0.02em
+    letterSpacing: 0.01em
 rounded:
   sm: 4px
   md: 8px
@@ -86,6 +86,10 @@ components:
     backgroundColor: "{colors.vesper}"
     rounded: "{rounded.full}"
     size: 8px
+  unread-marker-edge:
+    backgroundColor: "{colors.vesper-line}"
+    rounded: "{rounded.full}"
+    size: 1px
   page-light:
     backgroundColor: "{colors.light.page}"
     textColor: "{colors.light.text}"
@@ -102,9 +106,9 @@ components:
   audience-chip-light:
     backgroundColor: "{colors.light.page}"
     textColor: "{colors.light.dusk}"
-    typography: "{typography.label-md}"
+    typography: "{typography.label-sm}"
     rounded: "{rounded.full}"
-    padding: 4px 12px
+    padding: 2px 8px
   button-secondary-light:
     backgroundColor: "{colors.light.card}"
     textColor: "{colors.light.text}"
@@ -135,9 +139,9 @@ components:
   audience-chip-dark:
     backgroundColor: "{colors.dark.page}"
     textColor: "{colors.dark.dusk}"
-    typography: "{typography.label-md}"
+    typography: "{typography.label-sm}"
     rounded: "{rounded.full}"
-    padding: 4px 12px
+    padding: 2px 8px
   button-secondary-dark:
     backgroundColor: "{colors.dark.card}"
     textColor: "{colors.dark.text}"
@@ -239,12 +243,13 @@ Page titles (headline, 1.5rem) and section headings (subhead, 1.125rem) sit
 clearly above body text, so a page reads in order at a glance.
 
 Thoughts get a comfortable line height (1.5). Keep lines between 50 and 75
-characters.
+characters. Headings balance their lines and paragraphs avoid a lone last word
+(`text-wrap: balance` and `pretty`).
 
 ## Layout
 
-A single centered column, at most 640px wide, holds the feed and every
-thought. The layout is compact, so more thoughts fit on a screen. Spacing
+A single centered column, at most 576px wide, holds the feed and every
+thought, so lines of text stay near 70 characters. The layout is compact, so more thoughts fit on a screen. Spacing
 follows a 4px grid: `sm` (8px) between cards and between elements inside a
 card, `md` (12px) for card padding, `lg` (20px) between page sections.
 
@@ -283,7 +288,9 @@ their behalf.
   view, for the main action, such as Share. Everything else is secondary.
 - **Reply** (`reply-*`): a serif reply, indented under its thought.
 - **Divider** (`divider-*`): a haze hairline between replies and sections.
-- **Unread marker** (`unread-marker`): a small vesper dot beside anything new.
+- **Unread marker** (`unread-marker`): a small vesper dot beside anything new,
+  with a 1px vesper-line edge so it keeps 3:1 on the light page. Screen
+  readers hear "Waiting for you".
 
 ## Do's and Don'ts
 
