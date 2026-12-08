@@ -194,6 +194,31 @@ test("mcp: a client can be its metadata document URL", async () => {
   assertEquals((await owner.get(`/oauth/authorize?${local}`)).status, 400);
 });
 
+test("mcp: a local app may sign in on any port of its loopback redirect", async () => {
+  const { s, owner } = await pair();
+  // Claude Code's own client document lists loopback redirects without a port.
+  const clientId = "https://claude.ai/oauth/claude-code-client-metadata";
+  s.web.set(clientId, { client_id: clientId, client_name: "Claude Code", redirect_uris: ["http://localhost/callback", "http://127.0.0.1/callback"] });
+  const redirect = "http://localhost:46021/callback";
+  const q = new URLSearchParams({
+    response_type: "code", client_id: clientId, redirect_uri: redirect, state: "s",
+    code_challenge: await challengeOf(VERIFIER), code_challenge_method: "S256", resource: `${ORIGIN}/mcp`,
+  });
+  assert((await (await owner.get(`/oauth/authorize?${q}`)).text()).includes("Let Claude Code use your Caeli?"), "consent");
+  const approved = await owner.post("/oauth/authorize", { query: q.toString(), decision: "allow" });
+  const back = new URL(approved.headers.get("location") ?? "");
+  assertEquals(back.origin + back.pathname, redirect, "back to the port it asked for");
+  const tokens = await json(await form(owner, "/oauth/token", {
+    grant_type: "authorization_code", code: back.searchParams.get("code") ?? "", redirect_uri: redirect,
+    client_id: clientId, code_verifier: VERIFIER, resource: `${ORIGIN}/mcp`,
+  }));
+  assert(typeof tokens.access_token === "string", `got tokens: ${JSON.stringify(tokens)}`);
+  for (const other of ["http://localhost:46021/other", "http://[::1]:46021/callback", "https://localhost:46021/callback", "http://localhost.evil.example:46021/callback"]) {
+    const bad = new URLSearchParams({ ...Object.fromEntries(q), redirect_uri: other });
+    assertEquals((await owner.get(`/oauth/authorize?${bad}`)).status, 400, `${other} is refused`);
+  }
+});
+
 test("mcp: disconnecting on the web ends access", async () => {
   const { s, owner } = await pair();
   const o = await connect(s, owner);

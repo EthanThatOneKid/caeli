@@ -6,7 +6,7 @@ import type { AppState, Deps } from "../app/deps.ts";
 import { mcpResource } from "../config.ts";
 import type { PersonId } from "../core/types.ts";
 import { Page, page } from "../web/layout.tsx";
-import { OAuthError, onlyLocal, pkceMatches, register, resolveClient } from "./clients.ts";
+import { OAuthError, onlyLocal, pkceMatches, redirectAllowed, register, resolveClient } from "./clients.ts";
 import { createGrant, issueCode, issueTokens, redeemCode, revokeToken, rotate, SCOPES } from "./store.ts";
 
 /** What /oauth/authorize was asked, once checked. */
@@ -60,7 +60,7 @@ export function mountOAuth(app: App<AppState>, deps: Deps): void {
     const clientId = q.get("client_id") ?? "";
     const redirectUri = q.get("redirect_uri") ?? "";
     const client = await resolveClient(core.db, core.now, clientId, deps.fetcher);
-    if (!client.redirectUris.includes(redirectUri)) throw new OAuthError("invalid_request", "That redirect URI isn't registered for this app.");
+    if (!redirectAllowed(client, redirectUri)) throw new OAuthError("invalid_request", "That redirect URI isn't registered for this app.");
     const state = q.get("state");
     const fail = (error: string, description: string) => redirectWith(redirectUri, { error, error_description: description, state, iss: origin });
     if (q.get("response_type") !== "code") return fail("unsupported_response_type", "Only response_type=code.");
