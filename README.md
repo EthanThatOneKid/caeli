@@ -81,6 +81,14 @@ Merging to `main` deploys to Fly.io (`fly.toml`, `Dockerfile`) once CI
 passes. The database lives on the `caeli_data` volume, snapshotted daily and
 kept 14 days.
 
+`sh scripts/restore-check.sh` proves a backup restores. It snapshots the live
+volume, restores the copy into a temporary volume, checks the database there
+(integrity, schema version, row counts) and removes the copy. It needs
+`flyctl` and `jq`, and costs a few cents.
+
+`.github/workflows/uptime.yml` checks `/healthz` every 15 minutes. A failed
+run is the alert: GitHub emails it.
+
 `.env.local` (never committed) holds `GITHUB_CLIENT_ID`,
 `GITHUB_CLIENT_SECRET`, and `SESSION_SECRET`.
 
