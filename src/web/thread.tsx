@@ -101,6 +101,7 @@ function ThreadPage({ thread, viewer, now, notice }: ThreadProps) {
   const iWroteRoot = root.author.id === viewer;
   return (
     <Page title="Thread" signedIn scripts={["/assets/live.js"]}>
+      <h1 className="sr-only">Thread</h1>
       <Notice text={notice} />
       {thread.map((t) => (
         <>

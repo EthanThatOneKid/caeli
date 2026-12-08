@@ -37,7 +37,9 @@ test("web: sharing shows who reads it first, then holds it a minute", async () =
   assert(!(await text(owner, "/mine")).includes("dinner at 7?"), "preview saves nothing");
   const saved = await owner.post("/write", { words: "dinner at 7?", share: "people", to: miaId, confirm: "1" });
   const thread = saved.headers.get("location") ?? "";
-  assert((await text(owner, thread)).includes("Mia will see it at"), "tells when");
+  const page = await text(owner, thread);
+  assert(page.includes("Mia will see it at"), "tells when");
+  assert(page.includes('<h1 class="sr-only">Thread</h1>'), "a thread has a heading for screen readers");
   assert(!(await text(mia, "/")).includes("dinner at 7?"), "held");
   s.tick(HOLD);
   const waiting = await text(mia, "/");
