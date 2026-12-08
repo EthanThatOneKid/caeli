@@ -1,6 +1,7 @@
 // How a thought looks on a page.
 import type { LinkView, ThoughtView } from "../core/types.ts";
 import { when } from "./layout.tsx";
+import { linkify, type Piece } from "./linkify.ts";
 
 export interface CardProps {
   t: ThoughtView;
@@ -46,9 +47,9 @@ export function ThoughtCard({ t, threadLink, doneButton, now }: CardProps) {
   );
 }
 
-/** Words with their links on the anchor text, or listed after. */
+/** Words with their links on the anchor text (or listed after), and bare addresses linked. */
 export function Words({ words, links, large }: { words: string; links: LinkView[]; large?: boolean }) {
-  const parts: (string | { text: string; url: string })[] = [words];
+  const parts: Piece[] = [words];
   const loose: LinkView[] = [];
   for (const link of links) {
     if (!link.anchor) {
@@ -67,7 +68,9 @@ export function Words({ words, links, large }: { words: string; links: LinkView[
   return (
     <>
       <p className={large ? "words lg" : "words"}>
-        {parts.map((p) => typeof p === "string" ? p : <a href={p.url} rel="noopener noreferrer nofollow">{p.text}</a>)}
+        {parts.flatMap((p) => typeof p === "string" ? linkify(p) : [p]).map((p) =>
+          typeof p === "string" ? p : <a href={p.url} rel="noopener noreferrer nofollow ugc">{p.text}</a>
+        )}
       </p>
       {loose.length
         ? (

@@ -91,7 +91,8 @@ export function purgeExpiredTrash(core: Core): number {
   return ids.length;
 }
 
-function purge(core: Core, id: ThoughtId): void {
+/** Deletes a thought's words for good; it stays only as a placeholder. */
+export function purge(core: Core, id: ThoughtId): void {
   transaction(core.db, () => {
     core.db.prepare("DELETE FROM thought_versions WHERE thought_id = ?").run(id);
     core.db.prepare("DELETE FROM thought_search WHERE thought_id = ?").run(id);

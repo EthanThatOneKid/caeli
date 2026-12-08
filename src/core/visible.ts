@@ -185,3 +185,10 @@ export function newlyVisible(db: Db, from: number, to: number): { thoughtId: Tho
     AND visible_at > ? AND visible_at <= ?`).all(from, to) as { thought_id: ThoughtId; person_id: PersonId }[];
   return rows.map((r) => ({ thoughtId: r.thought_id, personId: r.person_id }));
 }
+
+/** Every thought a person wrote that isn't deleted for good yet. */
+export function writtenBy(db: Db, person: PersonId): ThoughtId[] {
+  const rows = db.prepare("SELECT id FROM thoughts WHERE author_id = ? AND purged_at IS NULL").all(person) as
+    { id: ThoughtId }[];
+  return rows.map((r) => r.id);
+}

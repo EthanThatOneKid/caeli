@@ -156,6 +156,9 @@ function PeoplePage(p: PeopleProps) {
         <input aria-label="New constellation name" name="name" placeholder="Family, Book club…" maxLength={80} required />
         <button type="submit">Add constellation</button>
       </form>
+
+      <h2>Your account</h2>
+      <p><a href="/people/delete">Delete my account</a></p>
     </Page>
   );
 }

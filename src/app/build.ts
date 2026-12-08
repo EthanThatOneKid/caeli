@@ -7,6 +7,7 @@ import { mountAuth } from "../web/auth.tsx";
 import { mountMcp } from "../mcp/route.ts";
 import { mountOAuth } from "../oauth/routes.tsx";
 import { mountConnect } from "../web/connect.tsx";
+import { mountDeleteAccount } from "../web/delete-account.tsx";
 import { mountLegal } from "../web/legal.tsx";
 import { mountLive } from "../web/live-route.ts";
 import { mountPeople } from "../web/people.tsx";
@@ -74,6 +75,7 @@ export function buildApp(deps: Deps, mounts: Mount[] = []): App<AppState> {
   app.get("/healthz", (ctx) => ctx.json({ ok: true }));
 
   mountAuth(app, deps);
+  mountDeleteAccount(app, deps);
   mountPeople(app, deps);
   mountThoughts(app, deps);
   mountWrite(app, deps);

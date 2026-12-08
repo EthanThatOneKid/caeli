@@ -9,6 +9,7 @@ import { edit, MAX_WORDS, type Outcome, type Preview, reply, save } from "../cor
 import { requireViewer } from "./auth.tsx";
 import { Page, page, when } from "./layout.tsx";
 import { field, readForm } from "./people.tsx";
+import { Words } from "./thought-card.tsx";
 
 interface Draft {
   words: string;
@@ -164,7 +165,7 @@ function ConfirmPage({ draft, preview }: { draft: Draft; preview: Preview }) {
   return (
     <Page title="Check who reads it" current="/write" signedIn>
       <h1>Share with {names(others)}?</h1>
-      <p className="words lg">{draft.words}</p>
+      <Words words={draft.words} links={[]} large />
       <p className="dusk">
         They'll see it {preview.sendsAt ? `at ${when(preview.sendsAt)}` : "now"}. Until then you can delete it and nobody sees it.
       </p>
