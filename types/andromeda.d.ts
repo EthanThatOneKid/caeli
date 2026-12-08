@@ -15,12 +15,14 @@ interface Statement {
   all(...params: SqlValue[]): unknown[];
 }
 
-/** Andromeda's built-in SQLite connection (global `Database`). */
-declare class Database {
-  constructor(path: string);
-  exec(sql: string): void;
-  prepare(sql: string): Statement;
-  close(): void;
+declare module "andromeda:sqlite" {
+  /** Database is Andromeda's built-in SQLite connection. */
+  export class Database {
+    constructor(path: string);
+    exec(sql: string): void;
+    prepare(sql: string): Statement;
+    close(): void;
+  }
 }
 
 declare module "andromeda:process" {

@@ -1,9 +1,9 @@
 # Caeli on Andromeda. One machine, SQLite on a volume at /data.
-# Trixie, because the Andromeda 0.2.0 binary needs glibc 2.39 or newer.
+# Trixie, because the Andromeda Linux binary needs glibc 2.39 or newer.
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
-ARG ANDROMEDA_VERSION=0.2.0
-ARG ANDROMEDA_SHA256=84c7581e7408c5d101ac5a0afaec4192a36a3d4b20c76cc9b3f5953e2d5b745f
+ARG ANDROMEDA_VERSION=0.2.2
+ARG ANDROMEDA_SHA256=d36bb0f5a8d2df8f72e8b0d2ff353aeb7707ce83725896491cbfd0f6f29bd346
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates curl \

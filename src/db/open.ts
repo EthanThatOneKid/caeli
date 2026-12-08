@@ -1,4 +1,5 @@
 // Opens the database and brings its schema up to date.
+import { Database } from "andromeda:sqlite";
 import { migrations } from "./migrations.ts";
 
 export type Db = Database;

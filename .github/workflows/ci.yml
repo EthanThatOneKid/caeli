@@ -21,11 +21,11 @@ jobs:
         run: sh scripts/fetch-persei.sh
       - name: Type check
         run: npx tsc -p tsconfig.json
-      - name: Install Andromeda 0.2.0
+      - name: Install Andromeda 0.2.2
         run: |
           curl -fsSL -o /usr/local/bin/andromeda \
-            https://github.com/tryandromeda/andromeda/releases/download/0.2.0/andromeda-linux-amd64
-          echo "84c7581e7408c5d101ac5a0afaec4192a36a3d4b20c76cc9b3f5953e2d5b745f  /usr/local/bin/andromeda" | sha256sum -c -
+            https://github.com/tryandromeda/andromeda/releases/download/0.2.2/andromeda-linux-amd64
+          echo "d36bb0f5a8d2df8f72e8b0d2ff353aeb7707ce83725896491cbfd0f6f29bd346  /usr/local/bin/andromeda" | sha256sum -c -
           chmod +x /usr/local/bin/andromeda
       - name: Read path
         run: andromeda run scripts/check-reads.ts
