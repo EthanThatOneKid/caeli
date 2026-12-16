@@ -372,8 +372,9 @@ are mounted outside it. `rateLimit()` guards sign-in, phone codes, and OAuth.
 | `GET /pictures/:id` | Picture bytes, after the visibility check |
 | `GET /live` | WebSocket, held by the Durable Object with the hibernation API |
 
-**Live updates.** `/live` needs a signed-in session. A hub keeps each
-person's open sockets. After a write, `write.ts` sends each reader only an
+**Live updates.** `/live` needs a signed-in session and, from a browser, this
+site's Origin. The Durable Object holds each socket with the hibernation API,
+tagged with its person. After a write, `write.ts` sends each reader only an
 event and an id, such as `{ "type": "reply", "id": "…" }`; the page fetches
 the rendered thought over HTTP. Words never travel over the socket, so the one
 read path still decides what anyone sees.

@@ -112,7 +112,11 @@ export async function grantFor(db: Db, now: Clock, token: string, kind: "access"
     | { id: string; client_id: string; person_id: PersonId; resource: string; scope: string }
     | undefined;
   if (!row) return null;
-  if (kind === "access") db.prepare("UPDATE oauth_grants SET last_used_at = ? WHERE id = ?").run(now(), row.id);
+  // At most once a minute, so a busy assistant doesn't spend a written row on every call.
+  if (kind === "access") {
+    db.prepare(`UPDATE oauth_grants SET last_used_at = ? WHERE id = ?
+      AND (last_used_at IS NULL OR last_used_at <= ?)`).run(now(), row.id, now() - 60_000);
+  }
   return { id: row.id, clientId: row.client_id, person: row.person_id, resource: row.resource, scope: row.scope };
 }
 

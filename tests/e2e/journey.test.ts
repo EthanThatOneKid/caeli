@@ -76,6 +76,8 @@ test("e2e: static assets are served from public/, before the Worker", async () =
   assertEquals([css.status, css.headers.get("cache-control"), css.headers.get("x-content-type-options")],
     [200, "public, max-age=3600", "nosniff"]);
   assert((css.headers.get("content-type") ?? "").startsWith("text/css"), "css is css");
+  assertEquals(css.headers.get("x-frame-options"), "DENY");
+  assert((css.headers.get("content-security-policy") ?? "").includes("default-src 'none'"), "assets get a CSP");
   const text = await css.text();
   const fonts = text.match(/\/assets\/fonts\/[\w-]+\.woff2/g) ?? [];
   assert(fonts.length > 0, "the stylesheet loads the serif");

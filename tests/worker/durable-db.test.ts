@@ -5,7 +5,11 @@ import { describe, expect, it } from "vitest";
 import { migrations } from "../../src/db/migrations.ts";
 import { schemaVersion, transaction } from "../../src/db/open.ts";
 import type { Caeli } from "../../src/worker/index.ts";
+import { deleteThought } from "../../src/core/lifecycle.ts";
+import { searchRow } from "../../src/core/visible.ts";
+import { save } from "../../src/core/write.ts";
 import { checkModel } from "../model-check.ts";
+import { worldOn } from "../world.ts";
 
 /** A fresh object, so each test has its own empty database. */
 function fresh() {
@@ -28,8 +32,8 @@ describe("durable db", () => {
   it("counts changed rows exactly, even with search-table and index writes", async () => {
     await runInDurableObject(fresh(), (instance: Caeli) => {
       const { db } = instance.deps.core;
-      expect(db.prepare("INSERT INTO thought_search (words, thought_id) VALUES (?, ?)").run("hello there", "t1").changes)
-        .toBe(1);
+      const insert = db.prepare("INSERT INTO thought_search (words, thought_id) VALUES (?, ?)");
+      expect(insert.run("hello there", "t1").changes).toBe(1);
       db.prepare("INSERT INTO people (id, name, created_at) VALUES (?, ?, ?)").run("p1", "Ana", 1);
       db.prepare("INSERT INTO people (id, name, created_at) VALUES (?, ?, ?)").run("p2", "Ben", 1);
       expect(db.prepare("UPDATE people SET name = 'X'").run().changes).toBe(2);
@@ -41,7 +45,8 @@ describe("durable db", () => {
     await runInDurableObject(fresh(), (instance: Caeli) => {
       const { db } = instance.deps.core;
       db.prepare("INSERT INTO thought_search (words, thought_id) VALUES (?, ?)").run("meet at the observatory", "t1");
-      const hits = db.prepare("SELECT thought_id FROM thought_search WHERE thought_search MATCH ?").all('"observatory"');
+      const search = db.prepare("SELECT thought_id FROM thought_search WHERE thought_search MATCH ?");
+      const hits = search.all('"observatory"');
       expect(hits).toEqual([{ thought_id: "t1" }]);
     });
   });
@@ -65,6 +70,37 @@ describe("durable db", () => {
       expect(db.prepare("SELECT COUNT(*) AS n FROM people").get()).toEqual({ n: 0 });
       transaction(db, () => db.prepare("INSERT INTO people (id, name, created_at) VALUES ('p3', 'Cal', 1)").run());
       expect(db.prepare("SELECT COUNT(*) AS n FROM people").get()).toEqual({ n: 1 });
+    });
+  });
+
+  it("reads only the rows it needs, however much has been deleted (rows read count against a daily quota)", async () => {
+    await runInDurableObject(fresh(), (instance: Caeli, state) => {
+      const w = worldOn(instance.deps.core.db);
+      const ana = w.person("Ana");
+      const write = (words: string) => {
+        const out = save(w.core, ana, { words, typedBy: "person" });
+        if (out.kind !== "written") throw new Error("not written");
+        return out.thought.id;
+      };
+      for (let i = 0; i < 300; i++) deleteThought(w.core, ana, write(`gone ${i}`), true);
+      const trashed = write("in the trash");
+      deleteThought(w.core, ana, trashed);
+      let kept = trashed;
+      for (let i = 0; i < 300; i++) kept = write(`kept ${i}`);
+      const read = (sql: string, ...params: (string | number)[]) => {
+        const cursor = state.storage.sql.exec(sql, ...params);
+        cursor.toArray();
+        return cursor.rowsRead;
+      };
+      // oldestTrashedAt and expiredTrash, which run after every request.
+      expect(read(`SELECT MIN(trashed_at) AS at FROM thoughts WHERE trashed_at IS NOT NULL
+        AND purged_at IS NULL`)).toBeLessThanOrEqual(2);
+      expect(read(`SELECT id FROM thoughts WHERE trashed_at IS NOT NULL AND trashed_at <= ?
+        AND purged_at IS NULL`, w.core.now())).toBeLessThanOrEqual(2);
+      // What an edit or delete does to the search index.
+      expect(read("DELETE FROM thought_search WHERE rowid = ?", searchRow(w.core.db, kept))).toBeLessThanOrEqual(2);
+      // By thought_id (UNINDEXED), as before, it would read the whole index.
+      expect(read("DELETE FROM thought_search WHERE thought_id = ?", trashed)).toBeGreaterThanOrEqual(300);
     });
   });
 

@@ -47,6 +47,20 @@ describe("worker", () => {
     await other.arrayBuffer();
   });
 
+  it("writes no session for visitors, assistants or health checks", async () => {
+    const sessions = () =>
+      runInDurableObject(stub(), (i: Caeli) => i.deps.core.db.prepare("SELECT COUNT(*) AS n FROM sessions").get());
+    const before = await sessions();
+    for (let i = 0; i < 10; i++) await (await SELF.fetch(`${ORIGIN}/healthz`)).arrayBuffer();
+    await (await SELF.fetch(`${ORIGIN}/sign-in`)).arrayBuffer();
+    const json = { "content-type": "application/json" };
+    await (await SELF.fetch(`${ORIGIN}/mcp`, { method: "POST", body: "{}", headers: json })).arrayBuffer();
+    expect(await sessions()).toEqual(before);
+    const tables = await runInDurableObject(stub(), (i: Caeli) =>
+      i.deps.core.db.prepare("SELECT name FROM sqlite_master WHERE name LIKE '%rate%'").all());
+    expect(tables).toEqual([]);
+  });
+
   it("refuses a live socket without a session", async () => {
     const res = await SELF.fetch(`${ORIGIN}/live`, { headers: { upgrade: "websocket" } });
     expect(res.status).toBe(401);
@@ -71,8 +85,14 @@ describe("worker", () => {
     const benId = (await (await ana.get("/write")).text()).match(/name="to" value="([0-9a-z]{16})"/)?.[1];
     expect(benId).toBeTruthy();
 
+    // Another site, even a sibling subdomain Ben's cookie reaches, can't open it.
+    const foreign = await ben.send("/live", { headers: { upgrade: "websocket", origin: "https://evil.etok.me" } });
+    expect(foreign.status).toBe(403);
+    expect(foreign.webSocket).toBeNull();
+    await foreign.arrayBuffer();
+
     // Ben's page opens its live socket, through the Worker into the object.
-    const upgrade = await ben.send("/live", { headers: { upgrade: "websocket" } });
+    const upgrade = await ben.send("/live", { headers: { upgrade: "websocket", origin: ORIGIN } });
     expect(upgrade.status).toBe(101);
     const socket = upgrade.webSocket!;
     socket.accept();

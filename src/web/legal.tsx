@@ -26,7 +26,10 @@ function Privacy({ signedIn }: { signedIn: boolean }) {
         <li>What you write, every wording of it, the links in it, and who you shared it with.</li>
         <li>Your contacts, the names you use for them, and your constellations.</li>
         <li>Invites, sign-in sessions and connected apps. Invite links and app tokens are kept only as one-way hashes.</li>
-        <li>Basic request logs (path, status, time) for keeping the service running.</li>
+        <li>
+          Basic request logs (path, status, time) for keeping the service running, deleted after 7 days. Cloudflare,
+          which runs Caeli, also sees your IP address, as any host would.
+        </li>
       </ul>
       <h2>Who sees it</h2>
       <p>
@@ -42,14 +45,14 @@ function Privacy({ signedIn }: { signedIn: boolean }) {
       <h2>Deleting</h2>
       <p>
         Deleted thoughts sit in your trash for 30 days, then are deleted for good. Copies can stay in the
-        database's recovery history for up to 30 more days. To delete your whole account, use "Delete my account" on the People
-        page: everything you wrote is deleted for good at once. Questions:{" "}
+        database's recovery history for up to 30 more days. To delete your whole account, use "Delete my account" on
+        the People page: everything you wrote is deleted for good at once. Questions:{" "}
         <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
       </p>
       <h2>Where it lives</h2>
       <p>
-        Caeli runs on Cloudflare. Its database is in one Cloudflare data center, which Caeli asks to be in western
-        North America. Sign-in goes through GitHub.
+        Caeli runs on Cloudflare. Its database runs in a Cloudflare data center Caeli asks to be in western North
+        America, with copies in nearby Cloudflare data centers and Cloudflare's storage. Sign-in goes through GitHub.
       </p>
       <h2>Age</h2>
       <p>Caeli is for people 13 and older.</p>

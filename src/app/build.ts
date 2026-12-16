@@ -1,11 +1,10 @@
 // Builds the app: middleware in order, then each area's routes.
 // Persei's modules one by one: its barrel also pulls in file-system helpers
 // that only work on Andromeda.
-import { SqliteRateLimitStore, SqliteSessionStore } from "persei/adapters/sqlite.ts";
 import { App } from "persei/app.ts";
 import type { Context } from "persei/context.ts";
-import { logger } from "persei/middleware.ts";
-import { rateLimit } from "persei/rate-limit.ts";
+import type { Middleware } from "persei/types.ts";
+import { MemoryRateLimitStore, rateLimit } from "persei/rate-limit.ts";
 import { bodyLimit, csrf } from "persei/security.ts";
 import { session } from "persei/session.ts";
 import type { PersonId } from "../core/types.ts";
@@ -22,6 +21,7 @@ import { mountThoughts } from "../web/thoughts.tsx";
 import { mountThread } from "../web/thread.tsx";
 import { mountWrite } from "../web/write.tsx";
 import type { AppState, Deps } from "./deps.ts";
+import { SessionTable } from "./sessions.ts";
 
 /** Routes that machines call with tokens, not browsers with cookies: no CSRF check. */
 export const MACHINE_PATHS = ["/mcp", "/oauth/token", "/oauth/register", "/oauth/revoke", "/.well-known/"];
@@ -35,11 +35,14 @@ export function buildApp(deps: Deps, mounts: Mount[] = []): App<AppState> {
   const isMachine = (path: string) => MACHINE_PATHS.some((p) => path === p || path.startsWith(p));
   const checkOrigin = csrf<AppState>({ allowedOrigins: [config.origin] });
 
-  if (!deps.quiet) app.use(logger());
+  if (!deps.quiet) app.use(requestLog());
   app.use(bodyLimit(256 * 1024));
   app.use((ctx, next) => (isMachine(ctx.path) ? next() : checkOrigin(ctx, next)));
   app.use(rateLimit<AppState>({
-    store: new SqliteRateLimitStore(core.db),
+    // In memory, not SQLite: one Durable Object sees every request, so the
+    // counts are exact without costing a written row per request. They start
+    // over if the object is evicted, which takes a quiet spell.
+    store: new MemoryRateLimitStore(),
     key: clientKey,
     rules: [
       { name: "sign-in", limit: 30, windowMs: 15 * 60_000, match: (c) => c.path.startsWith("/auth/") || c.path.startsWith("/sign-in") },
@@ -51,7 +54,7 @@ export function buildApp(deps: Deps, mounts: Mount[] = []): App<AppState> {
   }));
   app.use(session<AppState>({
     secret: config.sessionSecret,
-    store: new SqliteSessionStore(core.db),
+    store: new SessionTable(core.db),
     maxAgeSeconds: 30 * 24 * 60 * 60,
     cookie: { secure: config.production, httpOnly: true, sameSite: "Lax", path: "/" },
   }));
@@ -102,9 +105,37 @@ export function buildApp(deps: Deps, mounts: Mount[] = []): App<AppState> {
  * every request and overwrites any value the client sent, so it can't be
  * spoofed. (Persei's default trusts Fly-Client-IP and X-Forwarded-For, which a
  * client can set freely when Fly isn't in front.) Without it (tests), one bucket.
+ * An IPv6 client usually holds a whole /64, so that is one bucket too.
  */
 export function clientKey(ctx: AppContext): string {
-  return ctx.req.headers.get("cf-connecting-ip")?.trim() || "local";
+  const ip = ctx.req.headers.get("cf-connecting-ip")?.trim();
+  if (!ip) return "local";
+  return ip.includes(":") ? ipv6Prefix64(ip) : ip;
+}
+
+/** The first four groups of an IPv6 address, in full, e.g. "2001:db8:0:0". */
+export function ipv6Prefix64(ip: string): string {
+  const address = ip.toLowerCase().split("%")[0]!;
+  const [head = "", tail] = address.split("::");
+  const front = head ? head.split(":") : [];
+  const back = tail === undefined ? [] : tail ? tail.split(":") : [];
+  const zeros = tail === undefined ? [] : Array<string>(Math.max(0, 8 - front.length - back.length)).fill("0");
+  const groups = [...front, ...zeros, ...back];
+  return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":");
+}
+
+/**
+ * One log line per request: method, path, status, time. Invite links carry
+ * their secret in the path, so it is cut out.
+ */
+function requestLog(): Middleware<AppState> {
+  return async (ctx, next) => {
+    const start = performance.now();
+    await next();
+    const ms = Math.round(performance.now() - start);
+    const path = ctx.path.replace(/^\/invite\/[^/]+/, "/invite/…");
+    console.log(`${ctx.method} ${path} -> ${ctx.response?.status ?? "-"} (${ms}ms)`);
+  };
 }
 
 function currentViewer(deps: Deps, value: unknown): PersonId | null {

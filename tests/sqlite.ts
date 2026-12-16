@@ -7,6 +7,13 @@ import type { Db } from "../src/db/types.ts";
 
 /** A fresh, migrated database that enforces foreign keys, as Durable Objects do. */
 export function memoryDb(): Db {
+  const db = emptyDb();
+  migrate(db);
+  return db;
+}
+
+/** The same, before any migration has run. */
+export function emptyDb(): Db {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec("PRAGMA foreign_keys = ON");
   const db: Db = {
@@ -31,6 +38,5 @@ export function memoryDb(): Db {
       }
     },
   };
-  migrate(db);
   return db;
 }

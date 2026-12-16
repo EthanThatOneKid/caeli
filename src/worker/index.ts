@@ -11,6 +11,7 @@ import { nextRun, runJobs, startAnnouncing } from "../app/jobs.ts";
 import { loadConfig } from "../config.ts";
 import { durableDb } from "../db/durable.ts";
 import { migrate } from "../db/open.ts";
+import { httpsRedirect } from "./https.ts";
 import { HibernatingLive } from "./live.ts";
 import { OBJECT_NAME } from "./object-name.ts";
 
@@ -54,6 +55,8 @@ export class Caeli extends DurableObject<Env> {
 
 export default {
   fetch(request, env) {
+    const redirect = httpsRedirect(request, env.APP_ENV === "production");
+    if (redirect) return redirect;
     // Western North America, near most of Caeli's people (Fly ran it in lax).
     const stub = env.CAELI.get(env.CAELI.idFromName(OBJECT_NAME), { locationHint: "wnam" });
     return stub.fetch(request);

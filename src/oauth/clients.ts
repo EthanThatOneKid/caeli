@@ -37,9 +37,9 @@ function isMetadataUrl(value: string): boolean {
 }
 
 /**
- * Refuses hosts that name this machine or a private network. Andromeda can't
- * resolve DNS before fetching, so a public name pointing inward still gets
- * through; HTTPS, the size cap and the timeout limit what that can do.
+ * Refuses hosts that name this machine or a private network. Workers can't
+ * reach private networks anyway, and fetch can't resolve DNS first, so this
+ * is a second line; HTTPS, the size cap and the timeout limit the rest.
  */
 export function publicHost(host: string): boolean {
   const h = host.toLowerCase().replace(/^\[|\]$/g, "");

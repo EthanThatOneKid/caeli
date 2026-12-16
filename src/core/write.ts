@@ -8,7 +8,7 @@ import {
   CaeliError, type Clock, type ConstellationId, type LinkPart, type PersonId, type PersonRef,
   type ThoughtId, type ThoughtView, type TypedBy,
 } from "./types.ts";
-import { readVisible, threadReaders, thoughtMeta } from "./visible.ts";
+import { readVisible, searchRow, threadReaders, thoughtMeta } from "./visible.ts";
 
 export interface Core {
   db: Db;
@@ -136,8 +136,9 @@ function insertThought(core: Core, t: NewThought): void {
 function addVersion(core: Core, id: ThoughtId, version: number, words: string, typedBy: TypedBy): void {
   core.db.prepare(`INSERT INTO thought_versions (thought_id, version, words, typed_by, created_at)
     VALUES (?, ?, ?, ?, ?)`).run(id, version, words, typedBy, core.now());
-  core.db.prepare("DELETE FROM thought_search WHERE thought_id = ?").run(id);
-  core.db.prepare("INSERT INTO thought_search (words, thought_id) VALUES (?, ?)").run(words, id);
+  const row = searchRow(core.db, id);
+  core.db.prepare("DELETE FROM thought_search WHERE rowid = ?").run(row);
+  core.db.prepare("INSERT INTO thought_search (rowid, words, thought_id) VALUES (?, ?, ?)").run(row, words, id);
 }
 
 function addRecipients(core: Core, id: ThoughtId, readers: PersonId[], visibleAt: number): void {

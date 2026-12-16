@@ -22,7 +22,8 @@ export function browser(fetchApp: (req: Request) => Promise<Response>, origin = 
     const headers = new Headers(init.headers);
     if (jar.size) headers.set("cookie", cookie());
     // Like a browser handing redirects back to the page: never followed here.
-    const req = new Request(new URL(path, origin), { method: init.method, body: init.body, headers, redirect: "manual" });
+    const url = new URL(path, origin);
+    const req = new Request(url, { method: init.method, body: init.body, headers, redirect: "manual" });
     const res = await fetchApp(req);
     for (const line of res.headers.getSetCookie()) {
       const [pair = ""] = line.split(";");

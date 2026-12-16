@@ -51,7 +51,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Check it's up
         run: |
-          for i in 1 2 3 4 5 6; do
+          # Up to 5 minutes: the first deploy also issues the custom domain's certificate.
+          for i in $(seq 30); do
             body=$(curl -fsS https://caeli.etok.me/healthz) && [ "$body" = '{"ok":true}' ] && exit 0
             sleep 10
           done

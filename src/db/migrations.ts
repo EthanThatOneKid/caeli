@@ -86,11 +86,25 @@ export const migrations: string[] = [
     created_at INTEGER NOT NULL, last_used_at INTEGER, revoked_at INTEGER);
   CREATE INDEX oauth_grants_person ON oauth_grants(person_id);
   `,
-  // 3: Background work runs on alarms set for exactly when the next hold
-  // ends, so finding that time must be quick. job_state remembers how far
-  // the "hold ended" announcements have got, across restarts.
+  // 3: For Cloudflare, where every row read and written counts against a
+  // daily quota.
+  // - Background work runs on alarms set for exactly when the next hold ends
+  //   or the oldest trash expires, so finding those times must touch only the
+  //   rows that matter. Deleted thoughts keep trashed_at, so the trash index
+  //   leaves them out. job_state remembers how far the "hold ended"
+  //   announcements have got, across restarts.
+  // - Each search row takes its thought's rowid, so changing or removing a
+  //   thought's words is a lookup, not a scan (thought_id is UNINDEXED).
   `
   CREATE INDEX recipients_visible ON recipients(visible_at) WHERE removed_at IS NULL;
+  DROP INDEX thoughts_trash;
+  CREATE INDEX thoughts_in_trash ON thoughts(trashed_at) WHERE trashed_at IS NOT NULL AND purged_at IS NULL;
   CREATE TABLE job_state (name TEXT PRIMARY KEY, value INTEGER NOT NULL);
+
+  CREATE VIRTUAL TABLE thought_search_by_row USING fts5(words, thought_id UNINDEXED);
+  INSERT INTO thought_search_by_row (rowid, words, thought_id)
+    SELECT t.rowid, s.words, s.thought_id FROM thought_search s JOIN thoughts t ON t.id = s.thought_id;
+  DROP TABLE thought_search;
+  ALTER TABLE thought_search_by_row RENAME TO thought_search;
   `,
 ];

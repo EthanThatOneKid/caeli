@@ -110,13 +110,31 @@ covering the `etok.me` zone for the custom domain) and `CLOUDFLARE_ACCOUNT_ID`.
 The Worker's own secrets are set once with `npx wrangler secret put`:
 `SESSION_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`.
 
-Everything fits Cloudflare's free plan: 100,000 requests a day, 5 GB of
-Durable Object storage, 10 ms of CPU per request (a warm page took 1 to 3 ms in the Node tests).
-Going over a limit makes requests fail; it never bills.
+Everything fits Cloudflare's free plan, whose daily limits make requests fail
+rather than bill: 100,000 requests, 5 million rows read and 100,000 rows
+written a day, 5 GB of storage, and 10 ms of CPU per request (a warm page took
+1 to 3 ms in the Node tests). To stay well inside them:
 
-**Backups:** a Durable Object keeps 30 days of point-in-time recovery. To roll
-back, get a bookmark with `ctx.storage.getBookmarkForTime()` and restore it
-with `ctx.storage.onNextSessionRestoreBookmark()`
+- Reading writes almost nothing. Rate-limit counts live in the Durable
+  Object's memory. A session is saved only once someone signs in, then
+  rewritten only when it changes or every 15 days (`src/app/sessions.ts`).
+  So visitors, page views and health checks write no rows, and an assistant's
+  call writes at most one a minute (when its connection was last used).
+- Lookups that run after every request use indexes that leave out deleted
+  thoughts, and search rows are keyed by the thought's rowid. Tests count the
+  rows workerd reads (`tests/worker/durable-db.test.ts`).
+- Plain HTTP is redirected to HTTPS, and the app answers only on
+  caeli.etok.me (no workers.dev address).
+
+Logs keep Caeli's own line per request (method, path with invite tokens cut
+out, status, time) for 7 days. Cloudflare's invocation logs, which would add
+headers and IP addresses, are off.
+
+**Backups:** a Durable Object keeps 30 days of point-in-time recovery. Rolling
+back takes a one-off deploy: code in the object that gets a bookmark with
+`ctx.storage.getBookmarkForTime()`, passes it to
+`ctx.storage.onNextSessionRestoreBookmark()`, then calls `ctx.abort()` to
+restart on it
 ([docs](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api)).
 
 `.github/workflows/uptime.yml` checks `/healthz` every 15 minutes. A failed

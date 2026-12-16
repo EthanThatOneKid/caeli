@@ -1,10 +1,12 @@
 // Fails if any file but src/core/visible.ts reads the tables that hold
-// people's words or who receives them. Writes (INSERT, UPDATE, DELETE) are fine.
+// people's words or who receives them. Writes (INSERT, UPDATE, DELETE) are fine,
+// and so are migrations, which copy rows between tables and return nothing.
 // Run with: node scripts/check-reads.ts
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ALLOWED = "src/core/visible.ts";
+const MIGRATIONS = "src/db/migrations.ts";
 const TABLES = "thoughts|thought_versions|thought_search|recipients|links";
 const READ = new RegExp(String.raw`(?<!\bDELETE\s+)\b(?:FROM|JOIN)\s+(?:${TABLES})\b`, "g");
 
@@ -18,7 +20,7 @@ function* files(dir: string): Generator<string> {
 
 const bad: string[] = [];
 for (const path of files("src")) {
-  if (path === ALLOWED) continue;
+  if (path === ALLOWED || path === MIGRATIONS) continue;
   readFileSync(path, "utf8").split("\n").forEach((line, i) => {
     if (READ.test(line)) bad.push(`${path}:${i + 1}: ${line.trim()}`);
     READ.lastIndex = 0;

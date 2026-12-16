@@ -172,6 +172,16 @@ export function stillHeld(db: Db, id: ThoughtId, now: number): boolean {
   return row.n > 0 && (row.seen ?? 0) === 0;
 }
 
+/**
+ * A thought's row in the search index, which is its own rowid, so changing
+ * or removing its words never scans the index.
+ */
+export function searchRow(db: Db, id: ThoughtId): number {
+  const row = db.prepare("SELECT rowid AS n FROM thoughts WHERE id = ?").get(id) as { n: number } | undefined;
+  if (!row) throw new Error(`No thought ${id}`);
+  return row.n;
+}
+
 /** Thoughts whose time in the trash has run out. */
 export function expiredTrash(db: Db, cutoff: number): ThoughtId[] {
   const rows = db.prepare(`SELECT id FROM thoughts WHERE trashed_at IS NOT NULL AND trashed_at <= ?
