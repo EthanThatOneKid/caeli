@@ -1,0 +1,6 @@
+# Headers for files Workers static assets serves from public/ (not the app's
+# pages, which set their own in src/app/build.ts).
+/assets/*
+  Cache-Control: public, max-age=3600
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: same-origin

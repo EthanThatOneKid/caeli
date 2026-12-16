@@ -1,5 +1,5 @@
 // /docs: public pages on how Caeli works and how to connect an assistant.
-import type { App } from "persei";
+import type { App } from "persei/app.ts";
 import type { AppState, Deps } from "../app/deps.ts";
 import { mcpResource } from "../config.ts";
 import { DocsConnectors } from "./docs-connectors.tsx";

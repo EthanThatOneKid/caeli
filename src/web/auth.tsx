@@ -1,5 +1,5 @@
 // Sign in with GitHub, sign out, and invite links.
-import type { App } from "persei";
+import type { App } from "persei/app.ts";
 import type { AppState, Deps } from "../app/deps.ts";
 import type { AppContext } from "../app/build.ts";
 import { authorizeUrl, profileFromCode } from "../auth/github.ts";

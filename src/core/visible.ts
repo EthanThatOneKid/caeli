@@ -4,7 +4,7 @@
 // A viewer can read a thought if they wrote it, or if they are one of its
 // recipients (past the sending hold, not removed) AND can read its thread's
 // top thought the same way.
-import type { Db } from "../db/open.ts";
+import type { Db, SqlValue } from "../db/types.ts";
 import { refsFor } from "./people.ts";
 import type {
   LinkView, PersonId, ThoughtFilter, ThoughtId, ThoughtView, TypedBy, VersionView,
@@ -191,4 +191,18 @@ export function writtenBy(db: Db, person: PersonId): ThoughtId[] {
   const rows = db.prepare("SELECT id FROM thoughts WHERE author_id = ? AND purged_at IS NULL").all(person) as
     { id: ThoughtId }[];
   return rows.map((r) => r.id);
+}
+
+/** The next time after `after` that a hold ends and someone new can read a thought, or null. */
+export function nextVisibleAt(db: Db, after: number): number | null {
+  const row = db.prepare(`SELECT MIN(visible_at) AS at FROM recipients WHERE removed_at IS NULL
+    AND visible_at > ?`).get(after) as { at: number | null } | undefined;
+  return row?.at ?? null;
+}
+
+/** When the thought that has sat longest in the trash went in, or null if the trash is empty. */
+export function oldestTrashedAt(db: Db): number | null {
+  const row = db.prepare(`SELECT MIN(trashed_at) AS at FROM thoughts WHERE trashed_at IS NOT NULL
+    AND purged_at IS NULL`).get() as { at: number | null } | undefined;
+  return row?.at ?? null;
 }

@@ -370,7 +370,7 @@ are mounted outside it. `rateLimit()` guards sign-in, phone codes, and OAuth.
 | `POST /sign-out` | End the session |
 | `GET /settings/connections`, `POST /settings/connections/:family/revoke` | See and revoke Claude or ChatGPT access |
 | `GET /pictures/:id` | Picture bytes, after the visibility check |
-| `GET /live` | WebSocket (`upgradeWebSocket` from `andromeda:http`) |
+| `GET /live` | WebSocket, held by the Durable Object with the hibernation API |
 
 **Live updates.** `/live` needs a signed-in session. A hub keeps each
 person's open sockets. After a write, `write.ts` sends each reader only an
@@ -383,8 +383,10 @@ read path still decides what anyone sees.
 These override anything above that disagrees.
 
 - **Persei:** used with its authors' OK, though the repo has no license
-  file yet. Pin a commit in `andromeda.json`, never `main`.
-- **Hosting:** Fly.io, with SQLite on a Fly volume, at
+  file yet. Pin a commit in `scripts/fetch-persei.sh`, never `main`.
+- **Hosting (2026-12-15, replacing Fly.io):** Cloudflare Workers on the free
+  plan, with one SQLite-backed Durable Object holding the database, live
+  sockets and background alarms ([#32](https://github.com/EthanThatOneKid/caeli/issues/32)), at
   `https://caeli.etok.me`. That is the OAuth issuer, and the connector URL
   is `https://caeli.etok.me/mcp`. Read both from config so local
   development runs on localhost.

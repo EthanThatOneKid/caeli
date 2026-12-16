@@ -1,5 +1,5 @@
 // Deleting your own account: a page that says exactly what happens, then the button.
-import type { App } from "persei";
+import type { App } from "persei/app.ts";
 import type { AppState, Deps } from "../app/deps.ts";
 import { deleteAccount } from "../core/delete-account.ts";
 import type { PersonId } from "../core/types.ts";
@@ -31,7 +31,7 @@ function ConfirmPage() {
         <li>Your contacts, constellations, unused invites and connected apps are removed.</li>
         <li>Signing in again starts a new, empty account, which needs a new invite.</li>
       </ul>
-      <p className="dusk">Copies can stay in encrypted backups for up to 14 days.</p>
+      <p className="dusk">Copies can stay in the database's recovery history for up to 30 days.</p>
       <form method="post" action="/people/delete" className="actions">
         <input type="hidden" name="confirm" value="delete" />
         <button className="danger" type="submit">Delete my account</button>

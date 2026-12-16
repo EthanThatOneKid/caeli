@@ -1,5 +1,5 @@
 // Schema changes, applied in order. Never edit a shipped migration; add one.
-// PRAGMA user_version records how many have run.
+// The schema_version table records how many have run (src/db/open.ts).
 
 export const migrations: string[] = [
   `
@@ -85,5 +85,12 @@ export const migrations: string[] = [
     resource TEXT NOT NULL, scope TEXT NOT NULL,
     created_at INTEGER NOT NULL, last_used_at INTEGER, revoked_at INTEGER);
   CREATE INDEX oauth_grants_person ON oauth_grants(person_id);
+  `,
+  // 3: Background work runs on alarms set for exactly when the next hold
+  // ends, so finding that time must be quick. job_state remembers how far
+  // the "hold ended" announcements have got, across restarts.
+  `
+  CREATE INDEX recipients_visible ON recipients(visible_at) WHERE removed_at IS NULL;
+  CREATE TABLE job_state (name TEXT PRIMARY KEY, value INTEGER NOT NULL);
   `,
 ];

@@ -1,6 +1,6 @@
 // POST /mcp: MCP over Streamable HTTP, answered with plain JSON. Stateless:
 // no session id, so any request can stand alone.
-import type { App } from "persei";
+import type { App } from "persei/app.ts";
 import type { AppContext } from "../app/build.ts";
 import type { AppState, Deps } from "../app/deps.ts";
 import { mcpResource } from "../config.ts";

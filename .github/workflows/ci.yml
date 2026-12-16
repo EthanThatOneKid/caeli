@@ -16,43 +16,43 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24.22.2"
+          cache: npm
+      # Its postinstall fetches Persei (scripts/fetch-persei.sh) and runs `wrangler types`.
       - run: npm ci
-      - name: Fetch Persei at the pinned commit
-        run: sh scripts/fetch-persei.sh
       - name: Type check
-        run: npx tsc -p tsconfig.json
-      - name: Install Andromeda 0.2.2
-        run: |
-          curl -fsSL -o /usr/local/bin/andromeda \
-            https://github.com/tryandromeda/andromeda/releases/download/0.2.2/andromeda-linux-amd64
-          echo "d36bb0f5a8d2df8f72e8b0d2ff353aeb7707ce83725896491cbfd0f6f29bd346  /usr/local/bin/andromeda" | sha256sum -c -
-          chmod +x /usr/local/bin/andromeda
+        run: npm run check
       - name: Read path
-        run: andromeda run scripts/check-reads.ts
-      - name: Tests
-        run: sh scripts/test.sh
-      - name: End to end
-        run: sh scripts/e2e.sh
+        run: npm run check:reads
+      - name: Unit tests (Node's SQLite)
+        run: npm run test:unit
+      - name: Workers tests (the Worker and its Durable Object in workerd)
+        run: npm run test:workers
+      - name: End to end (the deploy bundle on a real port)
+        run: npm run test:e2e
 
   deploy:
-    # Merging to main deploys to Fly once the checks pass.
+    # Merging to main deploys to Cloudflare once the checks pass.
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency: deploy
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          version: "0.5.27"
+          node-version: "24.22.2"
+          cache: npm
+      # Its postinstall fetches Persei (scripts/fetch-persei.sh) and runs `wrangler types`.
+      - run: npm ci
       - name: Deploy
-        run: flyctl deploy --remote-only --ha=false
+        run: npx wrangler deploy
         env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Check it's up
         run: |
           for i in 1 2 3 4 5 6; do
-            curl -fsS https://caeli.etok.me/healthz && exit 0
+            body=$(curl -fsS https://caeli.etok.me/healthz) && [ "$body" = '{"ok":true}' ] && exit 0
             sleep 10
           done
           exit 1

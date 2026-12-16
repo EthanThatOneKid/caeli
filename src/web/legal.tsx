@@ -1,10 +1,10 @@
 // Privacy note and terms. Alpha drafts: plain words, no legal review yet.
-import type { App } from "persei";
+import type { App } from "persei/app.ts";
 import type { AppState, Deps } from "../app/deps.ts";
 import { Page, page } from "./layout.tsx";
 
 const CONTACT = "ethan.r.davidson@gmail.com";
-const UPDATED = "December 7, 2026";
+const UPDATED = "December 15, 2026";
 
 export function mountLegal(app: App<AppState>, _deps: Deps): void {
   app.get("/privacy", (ctx) => page(ctx, <Privacy signedIn={ctx.state.viewer !== null} />));
@@ -41,13 +41,16 @@ function Privacy({ signedIn }: { signedIn: boolean }) {
       </p>
       <h2>Deleting</h2>
       <p>
-        Deleted thoughts sit in your trash for 30 days, then are deleted for good. Copies can stay in encrypted
-        backups for up to 14 more days. To delete your whole account, use "Delete my account" on the People
+        Deleted thoughts sit in your trash for 30 days, then are deleted for good. Copies can stay in the
+        database's recovery history for up to 30 more days. To delete your whole account, use "Delete my account" on the People
         page: everything you wrote is deleted for good at once. Questions:{" "}
         <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
       </p>
       <h2>Where it lives</h2>
-      <p>Caeli runs on Fly.io in Los Angeles, USA. Sign-in goes through GitHub.</p>
+      <p>
+        Caeli runs on Cloudflare. Its database is in one Cloudflare data center, which Caeli asks to be in western
+        North America. Sign-in goes through GitHub.
+      </p>
       <h2>Age</h2>
       <p>Caeli is for people 13 and older.</p>
       <h2>Questions</h2>

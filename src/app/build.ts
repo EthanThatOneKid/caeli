@@ -1,7 +1,13 @@
 // Builds the app: middleware in order, then each area's routes.
-import { App, bodyLimit, csrf, logger, rateLimit, serveStatic, session } from "persei";
+// Persei's modules one by one: its barrel also pulls in file-system helpers
+// that only work on Andromeda.
 import { SqliteRateLimitStore, SqliteSessionStore } from "persei/adapters/sqlite.ts";
+import { App } from "persei/app.ts";
 import type { Context } from "persei/context.ts";
+import { logger } from "persei/middleware.ts";
+import { rateLimit } from "persei/rate-limit.ts";
+import { bodyLimit, csrf } from "persei/security.ts";
+import { session } from "persei/session.ts";
 import type { PersonId } from "../core/types.ts";
 import { mountAuth } from "../web/auth.tsx";
 import { mountMcp } from "../mcp/route.ts";
@@ -34,6 +40,7 @@ export function buildApp(deps: Deps, mounts: Mount[] = []): App<AppState> {
   app.use((ctx, next) => (isMachine(ctx.path) ? next() : checkOrigin(ctx, next)));
   app.use(rateLimit<AppState>({
     store: new SqliteRateLimitStore(core.db),
+    key: clientKey,
     rules: [
       { name: "sign-in", limit: 30, windowMs: 15 * 60_000, match: (c) => c.path.startsWith("/auth/") || c.path.startsWith("/sign-in") },
       { name: "token", limit: 60, windowMs: 60_000, match: (c) => c.path.startsWith("/oauth/") },
@@ -72,7 +79,6 @@ export function buildApp(deps: Deps, mounts: Mount[] = []): App<AppState> {
     if (config.production) ctx.header("Strict-Transport-Security", "max-age=31536000");
     return next();
   });
-  app.use(serveStatic<AppState>({ root: "assets", prefix: "/assets", maxAgeSeconds: 3600 }));
   app.get("/healthz", (ctx) => ctx.json({ ok: true }));
 
   mountAuth(app, deps);
@@ -89,6 +95,16 @@ export function buildApp(deps: Deps, mounts: Mount[] = []): App<AppState> {
   mountDocs(app, deps);
   for (const mount of mounts) mount(app, deps);
   return app;
+}
+
+/**
+ * Who a request is from, for rate limits. Cloudflare sets CF-Connecting-IP on
+ * every request and overwrites any value the client sent, so it can't be
+ * spoofed. (Persei's default trusts Fly-Client-IP and X-Forwarded-For, which a
+ * client can set freely when Fly isn't in front.) Without it (tests), one bucket.
+ */
+export function clientKey(ctx: AppContext): string {
+  return ctx.req.headers.get("cf-connecting-ip")?.trim() || "local";
 }
 
 function currentViewer(deps: Deps, value: unknown): PersonId | null {

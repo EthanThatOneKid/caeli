@@ -1,8 +1,7 @@
 // What an assistant does, over real HTTP: register, finish OAuth with PKCE,
-// call MCP tools, refresh and revoke. A person's browser steps (consent) go
-// through the in-memory browser instead, because Andromeda's fetch won't send
-// Origin or Cookie headers, which Caeli's forms require.
-import type { Browser } from "../http.ts";
+// call MCP tools, refresh and revoke. The person's own steps (consent) go
+// through their browser (tests/browser.ts), also over the network.
+import type { Browser } from "../browser.ts";
 import { assert } from "../harness.ts";
 
 export const REDIRECT = "http://127.0.0.1:9/callback";

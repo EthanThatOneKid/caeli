@@ -1,6 +1,7 @@
 // Caeli as its own OAuth authorization server for the MCP connector.
 // Checked against the MCP authorization spec, version 2026-07-28.
-import type { App } from "persei";
+import type { App } from "persei/app.ts";
+import { formBody } from "../app/body.ts";
 import type { AppContext } from "../app/build.ts";
 import type { AppState, Deps } from "../app/deps.ts";
 import { mcpResource } from "../config.ts";
@@ -96,7 +97,7 @@ export function mountOAuth(app: App<AppState>, deps: Deps): void {
   });
 
   app.post("/oauth/authorize", async (ctx) => {
-    const form = new URLSearchParams(await ctx.req.text());
+    const form = await formBody(ctx.req);
     const query = new URLSearchParams(form.get("query") ?? "");
     let req: AuthRequest | Response;
     try {
@@ -118,7 +119,7 @@ export function mountOAuth(app: App<AppState>, deps: Deps): void {
   });
 
   app.post("/oauth/token", async (ctx) => {
-    const form = new URLSearchParams(await ctx.req.text());
+    const form = await formBody(ctx.req);
     const fail = (error: string, description: string, status = 400) =>
       noStoreJson(ctx, { error, error_description: description }, status);
     const clientId = form.get("client_id") ?? "";
@@ -158,7 +159,7 @@ export function mountOAuth(app: App<AppState>, deps: Deps): void {
   });
 
   app.post("/oauth/revoke", async (ctx) => {
-    const form = new URLSearchParams(await ctx.req.text());
+    const form = await formBody(ctx.req);
     await revokeToken(core.db, core.now, form.get("token") ?? "");
     return ctx.text("");
   });

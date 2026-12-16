@@ -1,5 +1,5 @@
 // The page shell every web page shares.
-import { renderToString } from "persei";
+import { renderToString } from "persei/jsx.ts";
 import type { ComponentChildren } from "preact";
 import type { AppContext } from "../app/build.ts";
 

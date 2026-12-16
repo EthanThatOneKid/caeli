@@ -1,0 +1,9 @@
+{
+  // Tests that run on Node: unit (Node's SQLite) and end to end, plus scripts.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["*.ts", "e2e", "../scripts", "../vitest.config.ts"],
+  "exclude": ["worker"]
+}
