@@ -2,7 +2,7 @@
 import { transaction } from "../db/open.ts";
 import { refsFor } from "./people.ts";
 import { CaeliError, type PersonId, type PersonRef, type ThoughtId } from "./types.ts";
-import { expiredTrash, readVisible, stillHeld, thoughtMeta } from "./visible.ts";
+import { expiredTrash, readVisible, searchRow, stillHeld, thoughtMeta } from "./visible.ts";
 import { type Core, type Outcome, previewOf, written } from "./write.ts";
 
 export interface DoneResult {
@@ -95,7 +95,7 @@ export function purgeExpiredTrash(core: Core): number {
 export function purge(core: Core, id: ThoughtId): void {
   transaction(core.db, () => {
     core.db.prepare("DELETE FROM thought_versions WHERE thought_id = ?").run(id);
-    core.db.prepare("DELETE FROM thought_search WHERE thought_id = ?").run(id);
+    core.db.prepare("DELETE FROM thought_search WHERE rowid = ?").run(searchRow(core.db, id));
     core.db.prepare("DELETE FROM links WHERE thought_id = ?").run(id);
     core.db.prepare(`UPDATE thoughts SET purged_at = ?, trashed_at = COALESCE(trashed_at, ?)
       WHERE id = ?`).run(core.now(), core.now(), id);

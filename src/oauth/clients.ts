@@ -17,13 +17,25 @@ export class OAuthError extends Error {
   }
 }
 
-/** Finds the client, fetching its metadata document when its id is an HTTPS URL. */
-export async function resolveClient(db: Db, now: Clock, clientId: string, fetcher: typeof fetch): Promise<Client> {
+/**
+ * Finds the client, fetching its metadata document when its id is an HTTPS
+ * URL. With `remember` false (a signed-out request) the document is used
+ * but not stored.
+ */
+export async function resolveClient(
+  db: Db,
+  now: Clock,
+  clientId: string,
+  fetcher: typeof fetch,
+  remember = true,
+): Promise<Client> {
   const known = getClient(db, clientId);
   if (known && (known.kind === "registered" || now() - known.refreshedAt < CACHE_MS)) return known;
   if (!isMetadataUrl(clientId)) throw new OAuthError("invalid_client", "Unknown client.");
   const doc = await fetchMetadata(clientId, fetcher);
-  putClient(db, now, { clientId, kind: "metadata", name: doc.name, redirectUris: doc.redirectUris });
+  const client = { clientId, kind: "metadata" as const, name: doc.name, redirectUris: doc.redirectUris };
+  if (!remember) return { ...client, refreshedAt: now() };
+  putClient(db, now, client);
   return getClient(db, clientId) as Client;
 }
 
@@ -37,9 +49,9 @@ function isMetadataUrl(value: string): boolean {
 }
 
 /**
- * Refuses hosts that name this machine or a private network. Andromeda can't
- * resolve DNS before fetching, so a public name pointing inward still gets
- * through; HTTPS, the size cap and the timeout limit what that can do.
+ * Refuses hosts that name this machine or a private network. Workers can't
+ * reach private networks anyway, and fetch can't resolve DNS first, so this
+ * is a second line; HTTPS, the size cap and the timeout limit the rest.
  */
 export function publicHost(host: string): boolean {
   const h = host.toLowerCase().replace(/^\[|\]$/g, "");
@@ -63,13 +75,18 @@ async function fetchMetadata(clientId: string, fetcher: typeof fetch): Promise<M
   try {
     res = await fetcher(clientId, {
       headers: { Accept: "application/json" },
-      redirect: "error",
+      // Never follow a redirect: it could point anywhere. Workers has no
+      // redirect: "error", so a 3xx comes back and fails the res.ok check.
+      redirect: "manual",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
     throw new OAuthError("invalid_client", "Couldn't fetch the client's metadata document.");
   }
-  if (!res.ok) throw new OAuthError("invalid_client", "The client's metadata document didn't load.");
+  if (!res.ok) {
+    await res.body?.cancel(); // An unread body holds the connection open.
+    throw new OAuthError("invalid_client", "The client's metadata document didn't load.");
+  }
   const text = await res.text();
   if (text.length > MAX_BYTES) throw new OAuthError("invalid_client", "The client's metadata document is too big.");
   let doc: { client_id?: unknown; client_name?: unknown; redirect_uris?: unknown };
@@ -93,6 +110,36 @@ export function register(db: Db, now: Clock, body: Registration): Client {
   const uris = redirectUris(body.redirect_uris);
   putClient(db, now, { clientId, kind: "registered", name: clientName(body.client_name, "An app"), redirectUris: uris });
   return getClient(db, clientId) as Client;
+}
+
+/**
+ * Site-wide, since anyone can register: 2,400 a day. Each insert, and the
+ * prune that later deletes it, writes the row and two indexes, so about
+ * 15,000 written rows a day at most.
+ */
+export const REGISTRATIONS_PER_HOUR = 100;
+
+/** How many clients registered after `since`. Reads only those rows (index oauth_clients_registered). */
+export function registeredSince(db: Db, since: number): number {
+  const row = db.prepare("SELECT COUNT(*) AS n FROM oauth_clients WHERE kind = 'registered' AND created_at > ?")
+    .get(since) as { n: number };
+  return row.n;
+}
+
+/** A client no one connected with is dropped after a day, so registering can't fill storage. */
+export const UNUSED_CLIENT_MS = 24 * 60 * 60_000;
+let pruneAfter = 0;
+
+/** Drops clients unused for a day (no grant, no code) and codes a day past expiry. At most hourly. */
+export function pruneUnused(db: Db, now: Clock, force = false): number {
+  if (!force && now() < pruneAfter) return 0;
+  pruneAfter = now() + 60 * 60_000;
+  const cutoff = now() - UNUSED_CLIENT_MS;
+  db.prepare("DELETE FROM oauth_codes WHERE expires_at < ?").run(cutoff);
+  return db.prepare(`DELETE FROM oauth_clients WHERE refreshed_at < ? AND created_at < ?
+    AND NOT EXISTS (SELECT 1 FROM oauth_grants g WHERE g.client_id = oauth_clients.client_id)
+    AND NOT EXISTS (SELECT 1 FROM oauth_codes c WHERE c.client_id = oauth_clients.client_id)`)
+    .run(cutoff, cutoff).changes;
 }
 
 function clientName(value: unknown, fallback: string): string {

@@ -1,5 +1,5 @@
 // Lists: what's waiting for you, your own thoughts, search, and the trash.
-import type { App } from "persei";
+import type { App } from "persei/app.ts";
 import type { AppContext } from "../app/build.ts";
 import type { AppState, Deps } from "../app/deps.ts";
 import type { PersonId, ThoughtFilter, ThoughtView } from "../core/types.ts";

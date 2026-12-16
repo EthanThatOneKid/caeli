@@ -4,13 +4,13 @@ import type { GithubApp } from "../auth/github.ts";
 import type { Config } from "../config.ts";
 import type { PersonId } from "../core/types.ts";
 import type { Core } from "../core/write.ts";
-import type { LiveHub } from "./live.ts";
+import type { Live } from "./live.ts";
 
 export interface Deps {
   config: Config;
   core: Core;
   github: GithubApp;
-  live: LiveHub;
+  live: Live;
   /** Swapped out in tests. */
   fetcher: typeof fetch;
   /** No request log (tests). */

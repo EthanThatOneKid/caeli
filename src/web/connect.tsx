@@ -1,5 +1,5 @@
 // Connect: how to add Caeli to Claude or ChatGPT, and the apps already connected.
-import type { App } from "persei";
+import type { App } from "persei/app.ts";
 import type { AppState, Deps } from "../app/deps.ts";
 import { mcpResource } from "../config.ts";
 import type { PersonId } from "../core/types.ts";

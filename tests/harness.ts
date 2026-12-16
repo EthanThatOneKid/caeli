@@ -1,16 +1,11 @@
-// A small test harness for Andromeda, which has no test runner of its own.
+// Caeli's test helpers on top of Vitest. Test files call test() and the
+// assert functions below; Vitest finds and runs them (vitest.config.ts).
+import { test as vitestTest } from "vitest";
 
 export type TestFn = () => void | Promise<void>;
 
-interface TestCase {
-  name: string;
-  fn: TestFn;
-}
-
-const cases: TestCase[] = [];
-
 export function test(name: string, fn: TestFn): void {
-  cases.push({ name, fn });
+  vitestTest(name, fn);
 }
 
 export class AssertionError extends Error {}
@@ -42,21 +37,4 @@ export function assertThrows(fn: () => unknown, includes = ""): void {
     return;
   }
   throw new AssertionError("expected a throw");
-}
-
-/** Runs every registered case; returns the number that failed. */
-export async function runAll(filter = ""): Promise<number> {
-  let failed = 0;
-  for (const c of cases) {
-    if (filter && !c.name.includes(filter)) continue;
-    try {
-      await c.fn();
-      console.log(`ok   ${c.name}`);
-    } catch (error) {
-      failed++;
-      console.log(`FAIL ${c.name}\n     ${error instanceof Error ? error.message : String(error)}`);
-    }
-  }
-  console.log(`\n${cases.length - failed} passed, ${failed} failed`);
-  return failed;
 }

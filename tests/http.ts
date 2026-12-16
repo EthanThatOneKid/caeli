@@ -3,8 +3,11 @@ import { buildApp } from "../src/app/build.ts";
 import { createDeps } from "../src/app/create.ts";
 import type { Deps } from "../src/app/deps.ts";
 import { loadConfig } from "../src/config.ts";
+import { type Browser, browser } from "./browser.ts";
+import { RecordingLive } from "./live.ts";
+import { memoryDb } from "./sqlite.ts";
 
-export const ORIGIN = "http://localhost:8080";
+export { type Browser, browser, ORIGIN } from "./browser.ts";
 
 export interface GithubUser {
   id: number;
@@ -18,18 +21,8 @@ export interface TestServer {
   github: { next: GithubUser };
   /** Other URLs the server may fetch (client metadata documents), by URL. */
   web: Map<string, unknown>;
-  browser(): Browser;
+  browser(): TestBrowser;
   tick(ms: number): void;
-}
-
-export interface Browser {
-  get(path: string): Promise<Response>;
-  /** Any request, with extra headers. */
-  send(path: string, init?: RequestInit): Promise<Response>;
-  /** `origin` defaults to Caeli's own; pass another to act as a different site. */
-  post(path: string, form?: Record<string, string>, origin?: string): Promise<Response>;
-  /** Signs in through the GitHub flow as `user`. */
-  signIn(server: TestServer, user: GithubUser): Promise<Response>;
 }
 
 export function server(): TestServer {
@@ -43,14 +36,14 @@ export function server(): TestServer {
     return Response.json(github.next);
   }) as typeof fetch;
   const config = loadConfig((name) => ({ OWNER_GITHUB_LOGIN: "owner" } as Record<string, string>)[name]);
-  const deps = createDeps({ ...config, dbPath: ":memory:" }, { fetcher: fakeGithub, quiet: true });
+  const deps = createDeps(config, memoryDb(), new RecordingLive(), { fetcher: fakeGithub, quiet: true });
   deps.core.now = () => time;
   const app = buildApp(deps);
   const self: TestServer = {
     deps,
     github,
     web,
-    browser: () => browser((req) => app.fetch(req)),
+    browser: () => withSignIn(browser((req) => app.fetch(req))),
     tick: (ms) => {
       time += ms;
     },
@@ -58,37 +51,19 @@ export function server(): TestServer {
   return self;
 }
 
-/** A browser with its own cookie jar, talking to `fetchApp` as if from `origin`. */
-export function browser(fetchApp: (req: Request) => Promise<Response>, origin = ORIGIN): Browser {
-  const jar = new Map<string, string>();
-  async function send(path: string, init: RequestInit = {}): Promise<Response> {
-    const headers = new Headers(init.headers);
-    if (jar.size) headers.set("cookie", [...jar].map(([k, v]) => `${k}=${v}`).join("; "));
-    const req = new Request(new URL(path, origin), { method: init.method, body: init.body });
-    // Andromeda's Request ignores init.headers, so set them on the instance.
-    Object.defineProperty(req, "headers", { value: headers });
-    const res = await fetchApp(req);
-    for (const line of res.headers.getSetCookie()) {
-      const [pair = ""] = line.split(";");
-      const eq = pair.indexOf("=");
-      const name = pair.slice(0, eq).trim();
-      const value = pair.slice(eq + 1).trim();
-      if (/max-age=0|expires=thu, 01 jan 1970/i.test(line) || value === "") jar.delete(name);
-      else jar.set(name, value);
-    }
-    return res;
-  }
-  const b: Browser = {
-    get: (path) => send(path),
-    send,
-    post: (path, form = {}, from = origin) =>
-      send(path, { method: "POST", body: new URLSearchParams(form), headers: { origin: from } }),
+/** A browser on the in-memory server that can sign in through its fake GitHub. */
+export interface TestBrowser extends Browser {
+  signIn(server: TestServer, user: GithubUser): Promise<Response>;
+}
+
+function withSignIn(b: Browser): TestBrowser {
+  return {
+    ...b,
     async signIn(srv, user) {
       srv.github.next = user;
-      const start = await send("/auth/github");
+      const start = await b.get("/auth/github");
       const state = new URL(start.headers.get("location") ?? "").searchParams.get("state") ?? "";
-      return send(`/auth/github/callback?code=c&state=${state}`);
+      return b.get(`/auth/github/callback?code=c&state=${state}`);
     },
   };
-  return b;
 }

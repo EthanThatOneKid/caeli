@@ -1,5 +1,5 @@
 // A thread: the top thought and its replies, and what you can do with each.
-import type { App } from "persei";
+import type { App } from "persei/app.ts";
 import type { AppContext } from "../app/build.ts";
 import type { AppState, Deps } from "../app/deps.ts";
 import { deleteThought, markDone, removeReader, restoreThought } from "../core/lifecycle.ts";

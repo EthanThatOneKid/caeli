@@ -4,7 +4,7 @@
 // A viewer can read a thought if they wrote it, or if they are one of its
 // recipients (past the sending hold, not removed) AND can read its thread's
 // top thought the same way.
-import type { Db } from "../db/open.ts";
+import type { Db, SqlValue } from "../db/types.ts";
 import { refsFor } from "./people.ts";
 import type {
   LinkView, PersonId, ThoughtFilter, ThoughtId, ThoughtView, TypedBy, VersionView,
@@ -172,6 +172,16 @@ export function stillHeld(db: Db, id: ThoughtId, now: number): boolean {
   return row.n > 0 && (row.seen ?? 0) === 0;
 }
 
+/**
+ * A thought's row in the search index, which is its own rowid, so changing
+ * or removing its words never scans the index.
+ */
+export function searchRow(db: Db, id: ThoughtId): number {
+  const row = db.prepare("SELECT rowid AS n FROM thoughts WHERE id = ?").get(id) as { n: number } | undefined;
+  if (!row) throw new Error(`No thought ${id}`);
+  return row.n;
+}
+
 /** Thoughts whose time in the trash has run out. */
 export function expiredTrash(db: Db, cutoff: number): ThoughtId[] {
   const rows = db.prepare(`SELECT id FROM thoughts WHERE trashed_at IS NOT NULL AND trashed_at <= ?
@@ -191,4 +201,18 @@ export function writtenBy(db: Db, person: PersonId): ThoughtId[] {
   const rows = db.prepare("SELECT id FROM thoughts WHERE author_id = ? AND purged_at IS NULL").all(person) as
     { id: ThoughtId }[];
   return rows.map((r) => r.id);
+}
+
+/** The next time after `after` that a hold ends and someone new can read a thought, or null. */
+export function nextVisibleAt(db: Db, after: number): number | null {
+  const row = db.prepare(`SELECT MIN(visible_at) AS at FROM recipients WHERE removed_at IS NULL
+    AND visible_at > ?`).get(after) as { at: number | null } | undefined;
+  return row?.at ?? null;
+}
+
+/** When the thought that has sat longest in the trash went in, or null if the trash is empty. */
+export function oldestTrashedAt(db: Db): number | null {
+  const row = db.prepare(`SELECT MIN(trashed_at) AS at FROM thoughts WHERE trashed_at IS NOT NULL
+    AND purged_at IS NULL`).get() as { at: number | null } | undefined;
+  return row?.at ?? null;
 }

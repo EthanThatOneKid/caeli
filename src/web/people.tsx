@@ -1,5 +1,6 @@
 // People: your contacts, the names you use for them, invites, and constellations.
-import type { App } from "persei";
+import type { App } from "persei/app.ts";
+import { formBody } from "../app/body.ts";
 import type { AppContext } from "../app/build.ts";
 import type { AppState, Deps } from "../app/deps.ts";
 import { createInvite, INVITE_DAYS, personName, renamePerson } from "../core/accounts.ts";
@@ -81,7 +82,7 @@ async function act(ctx: AppContext, fn: (viewer: PersonId, form: URLSearchParams
 
 /** Caeli's forms are all URL-encoded, so the body parses without formData(). */
 export async function readForm(ctx: AppContext): Promise<URLSearchParams> {
-  return new URLSearchParams(await ctx.req.text());
+  return formBody(ctx.req);
 }
 
 export function field(form: URLSearchParams, name: string): string {

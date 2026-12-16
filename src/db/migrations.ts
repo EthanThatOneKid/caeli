@@ -1,5 +1,7 @@
 // Schema changes, applied in order. Never edit a shipped migration; add one.
-// PRAGMA user_version records how many have run.
+// Search rows share their thought's rowid (migration 3): a migration that
+// rebuilds `thoughts` must copy rowid explicitly, and never VACUUM.
+// The schema_version table records how many have run (src/db/open.ts).
 
 export const migrations: string[] = [
   `
@@ -85,5 +87,36 @@ export const migrations: string[] = [
     resource TEXT NOT NULL, scope TEXT NOT NULL,
     created_at INTEGER NOT NULL, last_used_at INTEGER, revoked_at INTEGER);
   CREATE INDEX oauth_grants_person ON oauth_grants(person_id);
+  `,
+  // 3: For Cloudflare, where every row read and written counts against a
+  // daily quota.
+  // - Background work runs on alarms set for exactly when the next hold ends
+  //   or the oldest trash expires, so finding those times must touch only the
+  //   rows that matter. Deleted thoughts keep trashed_at, so the trash index
+  //   leaves them out. job_state remembers how far the "hold ended"
+  //   announcements have got, across restarts.
+  // - Signed-out visitors can register OAuth clients, so the registration
+  //   cap and the pruning of unused clients get indexes.
+  // - Each search row takes its thought's rowid, so changing or removing a
+  //   thought's words is a lookup, not a scan (thought_id is UNINDEXED).
+  `
+  CREATE INDEX recipients_visible ON recipients(visible_at) WHERE removed_at IS NULL;
+  DROP INDEX thoughts_trash;
+  CREATE INDEX thoughts_in_trash ON thoughts(trashed_at) WHERE trashed_at IS NOT NULL AND purged_at IS NULL;
+  CREATE TABLE job_state (name TEXT PRIMARY KEY, value INTEGER NOT NULL);
+
+  -- The site-wide registration cap counts recent rows; pruning unused
+  -- clients looks up their grants and codes.
+  CREATE INDEX oauth_clients_registered ON oauth_clients(kind, created_at);
+  CREATE INDEX oauth_grants_client ON oauth_grants(client_id);
+  CREATE INDEX oauth_codes_client ON oauth_codes(client_id);
+  CREATE INDEX oauth_codes_expiry ON oauth_codes(expires_at);
+  CREATE INDEX oauth_clients_refreshed ON oauth_clients(refreshed_at);
+
+  CREATE VIRTUAL TABLE thought_search_by_row USING fts5(words, thought_id UNINDEXED);
+  INSERT INTO thought_search_by_row (rowid, words, thought_id)
+    SELECT t.rowid, s.words, s.thought_id FROM thought_search s JOIN thoughts t ON t.id = s.thought_id;
+  DROP TABLE thought_search;
+  ALTER TABLE thought_search_by_row RENAME TO thought_search;
   `,
 ];

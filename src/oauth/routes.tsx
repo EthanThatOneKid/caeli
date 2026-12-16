@@ -1,12 +1,16 @@
 // Caeli as its own OAuth authorization server for the MCP connector.
 // Checked against the MCP authorization spec, version 2026-07-28.
-import type { App } from "persei";
+import type { App } from "persei/app.ts";
+import { formBody } from "../app/body.ts";
 import type { AppContext } from "../app/build.ts";
 import type { AppState, Deps } from "../app/deps.ts";
 import { mcpResource } from "../config.ts";
 import type { PersonId } from "../core/types.ts";
 import { Page, page } from "../web/layout.tsx";
-import { OAuthError, onlyLocal, pkceMatches, redirectAllowed, register, resolveClient } from "./clients.ts";
+import { updatePending } from "../web/pending-sign-in.ts";
+import {
+  OAuthError, onlyLocal, pkceMatches, redirectAllowed, register, registeredSince, REGISTRATIONS_PER_HOUR, resolveClient,
+} from "./clients.ts";
 import { createGrant, issueCode, issueTokens, redeemCode, revokeToken, rotate, SCOPES } from "./store.ts";
 
 /** What /oauth/authorize was asked, once checked. */
@@ -56,10 +60,10 @@ export function mountOAuth(app: App<AppState>, deps: Deps): void {
     }));
 
   /** Checks an authorization request. Problems with the client or redirect show a page; others redirect. */
-  async function check(q: URLSearchParams): Promise<AuthRequest | Response> {
+  async function check(q: URLSearchParams, remember: boolean): Promise<AuthRequest | Response> {
     const clientId = q.get("client_id") ?? "";
     const redirectUri = q.get("redirect_uri") ?? "";
-    const client = await resolveClient(core.db, core.now, clientId, deps.fetcher);
+    const client = await resolveClient(core.db, core.now, clientId, deps.fetcher, remember);
     if (!redirectAllowed(client, redirectUri)) throw new OAuthError("invalid_request", "That redirect URI isn't registered for this app.");
     const state = q.get("state");
     const fail = (error: string, description: string) => redirectWith(redirectUri, { error, error_description: description, state, iss: origin });
@@ -82,31 +86,34 @@ export function mountOAuth(app: App<AppState>, deps: Deps): void {
   app.get("/oauth/authorize", async (ctx) => {
     let req: AuthRequest | Response;
     try {
-      req = await check(ctx.query);
+      // Signed out, a client's metadata is checked but not stored: anyone can send this.
+      req = await check(ctx.query, ctx.state.viewer !== null);
     } catch (error) {
       if (error instanceof OAuthError) return page(ctx, <AuthError message={error.message} />, 400);
       throw error;
     }
     if (req instanceof Response) return req;
     if (!ctx.state.viewer) {
-      ctx.state.session.set("returnTo", `/oauth/authorize?${ctx.query}`);
+      await updatePending(ctx, deps.config.sessionSecret, deps.config.production, {
+        returnTo: `/oauth/authorize?${ctx.query}`,
+      });
       return ctx.redirect("/sign-in");
     }
     return page(ctx, <Consent req={req} query={ctx.query.toString()} />);
   });
 
   app.post("/oauth/authorize", async (ctx) => {
-    const form = new URLSearchParams(await ctx.req.text());
+    if (!ctx.state.viewer) return ctx.redirect("/sign-in");
+    const form = await formBody(ctx.req);
     const query = new URLSearchParams(form.get("query") ?? "");
     let req: AuthRequest | Response;
     try {
-      req = await check(query);
+      req = await check(query, true);
     } catch (error) {
       if (error instanceof OAuthError) return page(ctx, <AuthError message={error.message} />, 400);
       throw error;
     }
     if (req instanceof Response) return req;
-    if (!ctx.state.viewer) return ctx.redirect("/sign-in");
     if (form.get("decision") !== "allow") {
       return redirectWith(req.redirectUri, { error: "access_denied", state: req.state, iss: origin });
     }
@@ -118,7 +125,7 @@ export function mountOAuth(app: App<AppState>, deps: Deps): void {
   });
 
   app.post("/oauth/token", async (ctx) => {
-    const form = new URLSearchParams(await ctx.req.text());
+    const form = await formBody(ctx.req);
     const fail = (error: string, description: string, status = 400) =>
       noStoreJson(ctx, { error, error_description: description }, status);
     const clientId = form.get("client_id") ?? "";
@@ -144,8 +151,26 @@ export function mountOAuth(app: App<AppState>, deps: Deps): void {
   });
 
   app.post("/oauth/register", async (ctx) => {
+    let body: unknown;
     try {
-      const client = register(core.db, core.now, await ctx.req.json());
+      body = await ctx.req.json();
+    } catch {
+      body = null;
+    }
+    // Anyone may register, and each one is a written row: a site-wide hourly
+    // cap, counted from the table so it holds across restarts. No await from
+    // here to the insert, so concurrent requests can't all pass the count.
+    if (registeredSince(core.db, core.now() - 60 * 60_000) >= REGISTRATIONS_PER_HOUR) {
+      ctx.header("Retry-After", "3600");
+      return ctx.json({ error: "temporarily_unavailable", error_description: "Too many new apps. Try later." }, {
+        status: 429,
+      });
+    }
+    try {
+      if (!body || typeof body !== "object") {
+        throw new OAuthError("invalid_client_metadata", "Send JSON client metadata.");
+      }
+      const client = register(core.db, core.now, body);
       return noStoreJson(ctx, {
         client_id: client.clientId, client_name: client.name, redirect_uris: client.redirectUris,
         token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"],
@@ -158,7 +183,7 @@ export function mountOAuth(app: App<AppState>, deps: Deps): void {
   });
 
   app.post("/oauth/revoke", async (ctx) => {
-    const form = new URLSearchParams(await ctx.req.text());
+    const form = await formBody(ctx.req);
     await revokeToken(core.db, core.now, form.get("token") ?? "");
     return ctx.text("");
   });

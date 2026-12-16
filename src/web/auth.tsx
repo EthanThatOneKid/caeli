@@ -1,5 +1,5 @@
 // Sign in with GitHub, sign out, and invite links.
-import type { App } from "persei";
+import type { App } from "persei/app.ts";
 import type { AppState, Deps } from "../app/deps.ts";
 import type { AppContext } from "../app/build.ts";
 import { authorizeUrl, profileFromCode } from "../auth/github.ts";
@@ -7,44 +7,53 @@ import { acceptInvite, findInvite, signInWithGithub } from "../core/accounts.ts"
 import { newToken } from "../core/ids.ts";
 import { CaeliError } from "../core/types.ts";
 import { Page, page } from "./layout.tsx";
+import { clearPending, readPending, updatePending } from "./pending-sign-in.ts";
 
 /** Invite tokens are base64url, 43 characters. */
 const TOKEN = /^[A-Za-z0-9_-]{20,64}$/;
 
 export function mountAuth(app: App<AppState>, deps: Deps): void {
+  const secret = deps.config.sessionSecret;
+  const secure = deps.config.production;
+
   app.get("/sign-in", (ctx) => {
     if (ctx.state.viewer) return ctx.redirect("/");
     return page(ctx, <SignIn message={ctx.query.get("m")} />);
   });
 
-  app.get("/auth/github", (ctx) => {
+  app.get("/auth/github", async (ctx) => {
     const state = newToken();
-    ctx.state.session.set("oauthState", state);
+    await updatePending(ctx, secret, secure, { state });
     return ctx.redirect(authorizeUrl(deps.github, state));
   });
 
   app.get("/auth/github/callback", async (ctx) => {
-    const expected = ctx.state.session.get("oauthState");
-    ctx.state.session.delete("oauthState");
+    const pending = await readPending(ctx, secret, secure);
     const code = ctx.query.get("code");
-    if (!code || typeof expected !== "string" || ctx.query.get("state") !== expected) {
+    if (!code || !pending.state || ctx.query.get("state") !== pending.state) {
       return ctx.redirect("/sign-in?m=expired");
     }
-    const invite = ctx.state.session.get("invite");
+    // Spent in this browser (a copy of the cookie still works until it
+    // expires, 30 minutes; __Host- keeps others from planting one). An invite
+    // or return URL is kept only if GitHub fails and they try again.
+    await updatePending(ctx, secret, secure, { state: undefined });
+    const invite = pending.invite;
     try {
       const profile = await profileFromCode(deps.github, code, deps.fetcher);
       const result = await signInWithGithub(
-        deps.core.db, deps.core.now, profile, { ownerLogin: deps.config.ownerGithubLogin },
-        typeof invite === "string" ? invite : null,
+        deps.core.db, deps.core.now, profile, { ownerLogin: deps.config.ownerGithubLogin }, invite ?? null,
       );
       await ctx.state.session.regenerate();
       ctx.state.session.set("personId", result.personId);
-      const returnTo = ctx.state.session.get("returnTo");
-      ctx.state.session.delete("returnTo");
-      if (typeof returnTo === "string" && returnTo.startsWith("/oauth/authorize?")) return ctx.redirect(returnTo);
+      clearPending(ctx, secure);
+      const returnTo = pending.returnTo;
+      if (returnTo?.startsWith("/oauth/authorize?")) return ctx.redirect(returnTo);
       return ctx.redirect(result.created ? "/people?welcome=1" : "/");
     } catch (error) {
-      if (error instanceof CaeliError) return page(ctx, <SignIn message="invite" />, 403);
+      if (error instanceof CaeliError) {
+        clearPending(ctx, secure);
+        return page(ctx, <SignIn message="invite" />, 403);
+      }
       console.error("GitHub sign-in failed:", (error as Error).message);
       return ctx.redirect("/sign-in?m=github");
     }
@@ -59,7 +68,7 @@ export function mountAuth(app: App<AppState>, deps: Deps): void {
     const token = ctx.params.token ?? "";
     const invite = TOKEN.test(token) ? await findInvite(deps.core.db, deps.core.now, token) : null;
     if (!invite) return page(ctx, <InviteGone signedIn={ctx.state.viewer !== null} />, 404);
-    if (!ctx.state.viewer) ctx.state.session.set("invite", token);
+    if (!ctx.state.viewer) await updatePending(ctx, secret, secure, { invite: token });
     return page(ctx, <InvitePage from={invite.fromName} token={token} signedIn={ctx.state.viewer !== null} />);
   });
 

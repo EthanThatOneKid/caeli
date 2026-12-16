@@ -1,9 +1,11 @@
 {
+  // The app: what runs on Workers. tests/tsconfig.json (Node) and
+  // tests/worker/tsconfig.json (workerd) check the tests.
   "compilerOptions": {
     "target": "ES2023",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "lib": ["ES2023"],
     "jsx": "react-jsx",
     "jsxImportSource": "preact",
     "strict": true,
@@ -16,9 +18,9 @@
     "skipLibCheck": true,
     "types": [],
     "paths": {
-      "persei": ["./.persei/mod.ts"],
       "persei/*": ["./.persei/*"]
     }
   },
-  "include": ["server.tsx", "src", "tests", "types", "scripts"]
+  // worker-configuration.d.ts comes from `wrangler types` (run on npm install).
+  "include": ["src", "worker-configuration.d.ts"]
 }

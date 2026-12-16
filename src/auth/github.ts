@@ -9,7 +9,7 @@ export interface GithubApp {
   redirectUri: string;
 }
 
-/** Fetches can hang in Andromeda, so every call is bounded. */
+/** A slow GitHub must not hold a request open, so every call is bounded. */
 const TIMEOUT_MS = 10_000;
 
 export function authorizeUrl(app: GithubApp, state: string): string {

@@ -1,4 +1,5 @@
 // Account deletion and the page-wide touches (links, local times, fonts), through the web.
+import { existsSync, readFileSync } from "node:fs";
 import { save } from "../src/core/write.ts";
 import { readVisible } from "../src/core/visible.ts";
 import { contactsOf } from "../src/core/people.ts";
@@ -37,11 +38,11 @@ test("web: bare addresses in words are links; every page loads local times", asy
     assert(res.ok, `${path}: ${res.status}`);
     assert((await res.text()).includes('src="/assets/time.js"'), `${path} loads time.js`);
   }
-  const css = await (await guest.get("/assets/app.css")).text();
+  // Workers static assets serves public/ (tests/worker checks it over HTTP); here, the files exist.
+  const css = readFileSync("public/assets/app.css", "utf8");
   assert(css.includes("/assets/fonts/source-serif-4.woff2"), "the serif is loaded, not left to Georgia");
   for (const url of css.match(/\/assets\/fonts\/[\w-]+\.woff2/g) ?? []) {
-    const font = await guest.get(url);
-    assertEquals([font.status, font.headers.get("content-type")], [200, "font/woff2"], `${url} is served`);
+    assert(existsSync(`public${url}`), `${url} is in public/`);
   }
 });
 
