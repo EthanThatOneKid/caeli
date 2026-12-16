@@ -27,8 +27,8 @@ function Privacy({ signedIn }: { signedIn: boolean }) {
         <li>Your contacts, the names you use for them, and your constellations.</li>
         <li>Invites, sign-in sessions and connected apps. Invite links and app tokens are kept only as one-way hashes.</li>
         <li>
-          Basic request logs (path, status, time) for keeping the service running, deleted after 7 days. Cloudflare,
-          which runs Caeli, also sees your IP address, as any host would.
+          Basic request logs (method, path, status, time) for keeping the service running, deleted after 7 days.
+          Cloudflare, which runs Caeli, also sees your IP address, as any host would.
         </li>
       </ul>
       <h2>Who sees it</h2>

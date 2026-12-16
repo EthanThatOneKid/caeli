@@ -2,7 +2,9 @@
 // free plan allows 100,000 written rows a day, and Persei's own SQLite store
 // writes one (plus its indexes) on every request, even for a visitor with no
 // cookie. This one saves a session only once something is in it, and rewrites
-// it only when its data changes or half its lifetime has passed.
+// it only when its data changes. (Persei sets the cookie once, so a session
+// ends 30 days after sign-in however often it's used; refreshing the row
+// would keep nothing alive.)
 import type { SessionStore } from "persei/session.ts";
 import type { Db } from "../db/types.ts";
 
@@ -34,10 +36,11 @@ export class SessionTable implements SessionStore {
     if (!live && empty) {
       // Nothing to keep: a visitor, an assistant, a health check.
       if (row) this.#db.prepare("DELETE FROM sessions WHERE id = ?").run(id);
-    } else if (!live || row.data !== json || row.expires_at - now < (maxAgeSeconds * 1000) / 2) {
+    } else if (!live || row.data !== json) {
+      // A changed session keeps its expiry, which matches its cookie's.
       this.#db.prepare(`INSERT INTO sessions (id, data, expires_at) VALUES (?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET data = excluded.data, expires_at = excluded.expires_at`)
-        .run(id, json, now + maxAgeSeconds * 1000);
+        .run(id, json, live ? row.expires_at : now + maxAgeSeconds * 1000);
     }
     if (now >= this.#sweepAfter) {
       this.#db.prepare("DELETE FROM sessions WHERE expires_at <= ?").run(now);

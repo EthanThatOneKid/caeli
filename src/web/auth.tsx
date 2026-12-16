@@ -38,13 +38,18 @@ export function mountAuth(app: App<AppState>, deps: Deps): void {
         typeof invite === "string" ? invite : null,
       );
       await ctx.state.session.regenerate();
+      // Only its hash is kept anywhere else; the link has done its job.
+      ctx.state.session.delete("invite");
       ctx.state.session.set("personId", result.personId);
       const returnTo = ctx.state.session.get("returnTo");
       ctx.state.session.delete("returnTo");
       if (typeof returnTo === "string" && returnTo.startsWith("/oauth/authorize?")) return ctx.redirect(returnTo);
       return ctx.redirect(result.created ? "/people?welcome=1" : "/");
     } catch (error) {
-      if (error instanceof CaeliError) return page(ctx, <SignIn message="invite" />, 403);
+      if (error instanceof CaeliError) {
+        ctx.state.session.delete("invite");
+        return page(ctx, <SignIn message="invite" />, 403);
+      }
       console.error("GitHub sign-in failed:", (error as Error).message);
       return ctx.redirect("/sign-in?m=github");
     }

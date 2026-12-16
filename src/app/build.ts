@@ -62,6 +62,19 @@ export function buildApp(deps: Deps, mounts: Mount[] = []): App<AppState> {
     ctx.state.viewer = currentViewer(deps, ctx.state.session.get("personId"));
     return next();
   });
+  // A budget for the whole site, on top of each client's: the requests anyone
+  // can send that write rows (a registered client, a session holding sign-in
+  // state). With many addresses, per-client limits alone could still spend the
+  // free plan's 100,000 written rows a day. These cap it at about 26,000; past
+  // them, new sign-ins wait, and everything else keeps working.
+  app.use(rateLimit<AppState>({
+    store: new MemoryRateLimitStore(),
+    key: () => "site",
+    rules: [
+      { name: "site-register", limit: 100, windowMs: 60 * 60_000, match: (c) => c.path === "/oauth/register" },
+      { name: "site-sign-in", limit: 300, windowMs: 60 * 60_000, match: (c) => !c.state.viewer && startsSignIn(c) },
+    ],
+  }));
   app.use((ctx, next) => {
     if (!isMachine(ctx.path)) return next();
     // Token routes use no cookies, so any origin may call them (browser-based MCP clients).
@@ -110,6 +123,8 @@ export function buildApp(deps: Deps, mounts: Mount[] = []): App<AppState> {
 export function clientKey(ctx: AppContext): string {
   const ip = ctx.req.headers.get("cf-connecting-ip")?.trim();
   if (!ip) return "local";
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  if (mapped) return mapped[1]!;
   return ip.includes(":") ? ipv6Prefix64(ip) : ip;
 }
 
@@ -136,6 +151,12 @@ function requestLog(): Middleware<AppState> {
     const path = ctx.path.replace(/^\/invite\/[^/]+/, "/invite/…");
     console.log(`${ctx.method} ${path} -> ${ctx.response?.status ?? "-"} (${ms}ms)`);
   };
+}
+
+/** Requests that save a signed-out visitor's session: the start of a sign-in. */
+function startsSignIn(ctx: AppContext): boolean {
+  if (ctx.method !== "GET") return false;
+  return ctx.path === "/auth/github" || ctx.path === "/oauth/authorize" || ctx.path.startsWith("/invite/");
 }
 
 function currentViewer(deps: Deps, value: unknown): PersonId | null {

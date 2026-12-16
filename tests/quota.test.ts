@@ -14,6 +14,7 @@ import { edit, save } from "../src/core/write.ts";
 import { migrate, schemaVersion } from "../src/db/open.ts";
 import { migrations } from "../src/db/migrations.ts";
 import type { Db } from "../src/db/types.ts";
+import { pruneUnused, register, UNUSED_CLIENT_MS } from "../src/oauth/clients.ts";
 import { httpsRedirect } from "../src/worker/https.ts";
 import { world } from "./fixtures.ts";
 import { assert, assertEquals, test } from "./harness.ts";
@@ -30,7 +31,7 @@ test("sessions: an empty one is never saved", async () => {
   assertEquals(await store.get("visitor"), undefined);
 });
 
-test("sessions: saved when something is in it, rewritten only on change or at half-life", async () => {
+test("sessions: saved when something is in it, rewritten only when it changes", async () => {
   const db = memoryDb();
   const store = new SessionTable(db);
   await store.set("s", { personId: "p1" }, 30 * DAY);
@@ -41,10 +42,7 @@ test("sessions: saved when something is in it, rewritten only on change or at ha
   assertEquals((rows(db)[0] as { expires_at: number }).expires_at, first!.expires_at, "unchanged: not rewritten");
   await store.set("s", { personId: "p2" }, 30 * DAY);
   assertEquals(await store.get("s"), { personId: "p2" });
-  db.prepare("UPDATE sessions SET expires_at = ?").run(Date.now() + 10 * DAY * 1000);
-  await store.set("s", { personId: "p2" }, 30 * DAY);
-  const refreshed = (rows(db)[0] as { expires_at: number }).expires_at;
-  assert(refreshed > Date.now() + 29 * DAY * 1000, "past half its life: refreshed");
+  assertEquals((rows(db)[0] as { expires_at: number }).expires_at, first!.expires_at, "changed: same expiry as its cookie");
   await store.set("s", {}, 30 * DAY);
   assertEquals(await store.get("s"), {}, "emptied: kept, so the change sticks");
   await store.destroy("s");
@@ -70,6 +68,7 @@ test("rate-limit key: CF-Connecting-IP, and one bucket per IPv6 /64", () => {
   assertEquals(key("2001:0db8:00aa:00bb:ffff::1"), "2001:db8:aa:bb");
   assertEquals(key("2001:db8::1"), "2001:db8:0:0");
   assertEquals(key("2001:DB8:0:0::9"), key("2001:db8::ffff:1"));
+  assertEquals(key("::ffff:198.51.100.7"), "198.51.100.7");
   assertEquals(ipv6Prefix64("::1"), "0:0:0:0");
   assertEquals(ipv6Prefix64("fe80::1%eth0"), "fe80:0:0:0");
 });
@@ -129,4 +128,20 @@ test("migration 3 moves existing search rows to their thoughts' rowids", () => {
   assertEquals(moved, [{ same: 1, thought_id: "t1" }, { same: 1, thought_id: "t2" }]);
   const hit = db.prepare("SELECT thought_id FROM thought_search WHERE thought_search MATCH 'second'").all();
   assertEquals(hit, [{ thought_id: "t2" as ThoughtId }]);
+});
+
+test("registered clients no one connected with are dropped after a day", () => {
+  const w = world();
+  const ana = w.person("Ana");
+  const now = () => w.core.now();
+  const unused = register(w.core.db, now, { client_name: "Spam", redirect_uris: ["https://example.com/cb"] });
+  const used = register(w.core.db, now, { client_name: "Claude", redirect_uris: ["https://example.com/cb"] });
+  w.core.db.prepare(`INSERT INTO oauth_grants (id, client_id, person_id, resource, scope, created_at)
+    VALUES ('g', ?, ?, 'r', 's', ?)`).run(used.clientId, ana, now());
+  assertEquals(pruneUnused(w.core.db, now, true), 0, "a fresh client may still be connecting");
+  w.tick(UNUSED_CLIENT_MS + 1);
+  assertEquals(pruneUnused(w.core.db, now, true), 1);
+  const left = w.core.db.prepare("SELECT client_id FROM oauth_clients ORDER BY client_id").all();
+  assertEquals(left, [{ client_id: used.clientId }]);
+  assert(unused.clientId !== used.clientId);
 });

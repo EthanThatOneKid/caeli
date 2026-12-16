@@ -89,10 +89,25 @@ export interface Registration {
 
 /** Dynamic Client Registration (RFC 7591): deprecated in MCP, kept for clients that still use it. */
 export function register(db: Db, now: Clock, body: Registration): Client {
+  pruneUnused(db, now);
   const clientId = `caeli-${newId()}`;
   const uris = redirectUris(body.redirect_uris);
   putClient(db, now, { clientId, kind: "registered", name: clientName(body.client_name, "An app"), redirectUris: uris });
   return getClient(db, clientId) as Client;
+}
+
+/** A registered client never used for a grant within a day is dropped, so anyone registering can't fill storage. */
+export const UNUSED_CLIENT_MS = 24 * 60 * 60_000;
+let pruneAfter = 0;
+
+/** Drops registered clients older than a day that no one connected with. At most hourly. */
+export function pruneUnused(db: Db, now: Clock, force = false): number {
+  if (!force && now() < pruneAfter) return 0;
+  pruneAfter = now() + 60 * 60_000;
+  return db.prepare(`DELETE FROM oauth_clients WHERE kind = 'registered' AND created_at < ?
+    AND NOT EXISTS (SELECT 1 FROM oauth_grants g WHERE g.client_id = oauth_clients.client_id)
+    AND NOT EXISTS (SELECT 1 FROM oauth_codes c WHERE c.client_id = oauth_clients.client_id)`)
+    .run(now() - UNUSED_CLIENT_MS).changes;
 }
 
 function clientName(value: unknown, fallback: string): string {

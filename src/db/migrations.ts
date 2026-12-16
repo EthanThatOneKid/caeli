@@ -1,4 +1,6 @@
 // Schema changes, applied in order. Never edit a shipped migration; add one.
+// Search rows share their thought's rowid (migration 3): a migration that
+// rebuilds `thoughts` must copy rowid explicitly, and never VACUUM.
 // The schema_version table records how many have run (src/db/open.ts).
 
 export const migrations: string[] = [

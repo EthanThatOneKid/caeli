@@ -116,10 +116,17 @@ written a day, 5 GB of storage, and 10 ms of CPU per request (a warm page took
 1 to 3 ms in the Node tests). To stay well inside them:
 
 - Reading writes almost nothing. Rate-limit counts live in the Durable
-  Object's memory. A session is saved only once someone signs in, then
-  rewritten only when it changes or every 15 days (`src/app/sessions.ts`).
-  So visitors, page views and health checks write no rows, and an assistant's
-  call writes at most one a minute (when its connection was last used).
+  Object's memory. A session is saved only once something is put in it (the
+  start of a sign-in), then rewritten only when it changes
+  (`src/app/sessions.ts`). So page views and health checks write no rows, and
+  an assistant's call writes at most one a minute (when its connection was
+  last used).
+- What anyone can do that writes rows, starting a sign-in or registering an
+  app, has a site-wide hourly budget as well as each client's limit
+  (`src/app/build.ts`). However many addresses an attacker has, that spends at
+  most about 26,000 written rows a day; past it, new sign-ins wait an hour and
+  everything else keeps working. Registered apps nobody connects with are
+  dropped after a day.
 - Lookups that run after every request use indexes that leave out deleted
   thoughts, and search rows are keyed by the thought's rowid. Tests count the
   rows workerd reads (`tests/worker/durable-db.test.ts`).

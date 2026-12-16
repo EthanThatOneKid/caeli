@@ -61,6 +61,24 @@ describe("worker", () => {
     expect(tables).toEqual([]);
   });
 
+  it("caps client registrations site-wide, however many addresses send them", async () => {
+    const register = (i: number) => SELF.fetch(`${ORIGIN}/oauth/register`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "cf-connecting-ip": `198.51.${Math.floor(i / 250)}.${i % 250}` },
+      body: JSON.stringify({ client_name: "Bot", redirect_uris: ["https://example.com/cb"] }),
+    });
+    for (let i = 0; i < 100; i++) {
+      const res = await register(i);
+      expect(res.status, `registration ${i + 1}`).toBe(201);
+      await res.arrayBuffer();
+    }
+    const over = await register(100);
+    expect(over.status).toBe(429);
+    await over.arrayBuffer();
+    // Everything else still works.
+    expect((await SELF.fetch(`${ORIGIN}/healthz`)).status).toBe(200);
+  });
+
   it("refuses a live socket without a session", async () => {
     const res = await SELF.fetch(`${ORIGIN}/live`, { headers: { upgrade: "websocket" } });
     expect(res.status).toBe(401);
