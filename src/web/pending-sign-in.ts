@@ -15,18 +15,21 @@ export interface PendingSignIn {
   returnTo?: string;
 }
 
-const COOKIE = "caeli_sign_in";
+/** __Host- in production, so a sibling subdomain can't plant one; see cookieName below. */
+const cookieName = (secure: boolean) => (secure ? "__Host-caeli_sign_in" : "caeli_sign_in");
+/** Signed values carry their purpose, so no other signed cookie passes for this one. */
+const PURPOSE = "pending-sign-in:";
 const MAX_AGE_SECONDS = 30 * 60;
 /** Browsers drop cookies over about 4 KB; a longer return URL just isn't kept. */
 const MAX_RETURN_TO = 2000;
 
-export async function readPending(ctx: AppContext, secret: string): Promise<PendingSignIn> {
-  const raw = ctx.cookies.get(COOKIE);
+export async function readPending(ctx: AppContext, secret: string, secure: boolean): Promise<PendingSignIn> {
+  const raw = ctx.cookies.get(cookieName(secure));
   if (!raw) return {};
   const value = await unsignValue(raw, secret);
-  if (!value) return {};
+  if (!value?.startsWith(PURPOSE)) return {};
   try {
-    const parsed = JSON.parse(fromBase64Url(value)) as PendingSignIn & { exp?: number };
+    const parsed = JSON.parse(fromBase64Url(value.slice(PURPOSE.length))) as PendingSignIn & { exp?: number };
     if (typeof parsed.exp !== "number" || parsed.exp <= Date.now()) return {};
     const out: PendingSignIn = {};
     if (typeof parsed.state === "string") out.state = parsed.state;
@@ -45,16 +48,17 @@ export async function updatePending(
   secure: boolean,
   changes: PendingSignIn,
 ): Promise<void> {
-  const next = { ...(await readPending(ctx, secret)), ...changes };
+  const next = { ...(await readPending(ctx, secret, secure)), ...changes };
   if (next.returnTo && next.returnTo.length > MAX_RETURN_TO) delete next.returnTo;
   const value = toBase64Url(JSON.stringify({ ...next, exp: Date.now() + MAX_AGE_SECONDS * 1000 }));
-  ctx.cookies.set(COOKIE, await signValue(value, secret), {
+  ctx.cookies.set(cookieName(secure), await signValue(PURPOSE + value, secret), {
     httpOnly: true, secure, sameSite: "Lax", path: "/", maxAge: MAX_AGE_SECONDS,
   });
 }
 
 export function clearPending(ctx: AppContext, secure: boolean): void {
-  if (ctx.cookies.has(COOKIE)) ctx.cookies.delete(COOKIE, { httpOnly: true, secure, sameSite: "Lax", path: "/" });
+  const name = cookieName(secure);
+  if (ctx.cookies.has(name)) ctx.cookies.delete(name, { httpOnly: true, secure, sameSite: "Lax", path: "/" });
 }
 
 function toBase64Url(text: string): string {

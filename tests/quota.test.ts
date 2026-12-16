@@ -4,8 +4,12 @@
 // search edits touch only the rows they need (tests/worker/durable-db.test.ts
 // counts the rows workerd reads), and the rate limiter's key
 // can't be dodged by rotating IPv6 addresses.
+import { signValue } from "persei/cookies.ts";
 import type { AppContext } from "../src/app/build.ts";
-import { clientKey, ipv6Prefix64 } from "../src/app/build.ts";
+import { buildApp, clientKey, ipv6Prefix64 } from "../src/app/build.ts";
+import { createDeps } from "../src/app/create.ts";
+import { loadConfig } from "../src/config.ts";
+import { RecordingLive } from "./live.ts";
 import { SessionTable } from "../src/app/sessions.ts";
 import { purge } from "../src/core/lifecycle.ts";
 import type { ThoughtId } from "../src/core/types.ts";
@@ -146,4 +150,23 @@ test("registered clients no one connected with are dropped after a day", () => {
   const left = w.core.db.prepare("SELECT client_id FROM oauth_clients ORDER BY client_id").all();
   assertEquals(left, [{ client_id: used.clientId }]);
   assert(unused.clientId !== used.clientId);
+});
+
+test("production cookies are __Host-, so a sibling subdomain can't plant one", async () => {
+  const env: Record<string, string> = {
+    APP_ENV: "production", PUBLIC_ORIGIN: "https://caeli.example", OWNER_GITHUB_LOGIN: "owner",
+    SESSION_SECRET: "s".repeat(32), GITHUB_CLIENT_ID: "id", GITHUB_CLIENT_SECRET: "secret",
+  };
+  const deps = createDeps(loadConfig((n) => env[n]), memoryDb(), new RecordingLive(), { quiet: true });
+  const app = buildApp(deps);
+  const res = await app.fetch(new Request("https://caeli.example/auth/github"));
+  const cookie = res.headers.get("set-cookie") ?? "";
+  assert(cookie.startsWith("__Host-caeli_sign_in="), cookie);
+  assert(/; Secure/i.test(cookie) && /; Path=\//i.test(cookie) && !/Domain=/i.test(cookie), cookie);
+  // A signed value made for another purpose (a session id) doesn't pass as a pending sign-in.
+  const sid = await signValue("not-a-pending-sign-in", env.SESSION_SECRET!);
+  const back = await app.fetch(new Request("https://caeli.example/auth/github/callback?code=x&state=y", {
+    headers: { cookie: `__Host-caeli_sign_in=${sid}` },
+  }));
+  assertEquals(back.headers.get("location"), "/sign-in?m=expired");
 });

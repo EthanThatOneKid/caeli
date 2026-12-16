@@ -106,14 +106,17 @@ export interface Registration {
 
 /** Dynamic Client Registration (RFC 7591): deprecated in MCP, kept for clients that still use it. */
 export function register(db: Db, now: Clock, body: Registration): Client {
-  pruneUnused(db, now);
   const clientId = `caeli-${newId()}`;
   const uris = redirectUris(body.redirect_uris);
   putClient(db, now, { clientId, kind: "registered", name: clientName(body.client_name, "An app"), redirectUris: uris });
   return getClient(db, clientId) as Client;
 }
 
-/** Site-wide, since anyone can register: at most about 4,800 written rows a day, deletes included. */
+/**
+ * Site-wide, since anyone can register: 2,400 a day. Each insert, and the
+ * prune that later deletes it, writes the row and two indexes, so about
+ * 15,000 written rows a day at most.
+ */
 export const REGISTRATIONS_PER_HOUR = 100;
 
 /** How many clients registered after `since`. Reads only those rows (index oauth_clients_registered). */

@@ -151,8 +151,15 @@ export function mountOAuth(app: App<AppState>, deps: Deps): void {
   });
 
   app.post("/oauth/register", async (ctx) => {
+    let body: unknown;
+    try {
+      body = await ctx.req.json();
+    } catch {
+      body = null;
+    }
     // Anyone may register, and each one is a written row: a site-wide hourly
-    // cap, counted from the table so it holds across restarts.
+    // cap, counted from the table so it holds across restarts. No await from
+    // here to the insert, so concurrent requests can't all pass the count.
     if (registeredSince(core.db, core.now() - 60 * 60_000) >= REGISTRATIONS_PER_HOUR) {
       ctx.header("Retry-After", "3600");
       return ctx.json({ error: "temporarily_unavailable", error_description: "Too many new apps. Try later." }, {
@@ -160,7 +167,10 @@ export function mountOAuth(app: App<AppState>, deps: Deps): void {
       });
     }
     try {
-      const client = register(core.db, core.now, await ctx.req.json());
+      if (!body || typeof body !== "object") {
+        throw new OAuthError("invalid_client_metadata", "Send JSON client metadata.");
+      }
+      const client = register(core.db, core.now, body);
       return noStoreJson(ctx, {
         client_id: client.clientId, client_name: client.name, redirect_uris: client.redirectUris,
         token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"],

@@ -28,12 +28,14 @@ export function mountAuth(app: App<AppState>, deps: Deps): void {
   });
 
   app.get("/auth/github/callback", async (ctx) => {
-    const pending = await readPending(ctx, secret);
+    const pending = await readPending(ctx, secret, secure);
     const code = ctx.query.get("code");
     if (!code || !pending.state || ctx.query.get("state") !== pending.state) {
       return ctx.redirect("/sign-in?m=expired");
     }
-    // The state works once. An invite or return URL is kept only if GitHub fails and they try again.
+    // Spent in this browser (a copy of the cookie still works until it
+    // expires, 30 minutes; __Host- keeps others from planting one). An invite
+    // or return URL is kept only if GitHub fails and they try again.
     await updatePending(ctx, secret, secure, { state: undefined });
     const invite = pending.invite;
     try {

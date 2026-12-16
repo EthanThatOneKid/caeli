@@ -110,6 +110,8 @@ export const migrations: string[] = [
   CREATE INDEX oauth_clients_registered ON oauth_clients(kind, created_at);
   CREATE INDEX oauth_grants_client ON oauth_grants(client_id);
   CREATE INDEX oauth_codes_client ON oauth_codes(client_id);
+  CREATE INDEX oauth_codes_expiry ON oauth_codes(expires_at);
+  CREATE INDEX oauth_clients_refreshed ON oauth_clients(refreshed_at);
 
   CREATE VIRTUAL TABLE thought_search_by_row USING fts5(words, thought_id UNINDEXED);
   INSERT INTO thought_search_by_row (rowid, words, thought_id)

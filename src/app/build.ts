@@ -10,6 +10,7 @@ import { session } from "persei/session.ts";
 import type { PersonId } from "../core/types.ts";
 import { mountAuth } from "../web/auth.tsx";
 import { mountMcp } from "../mcp/route.ts";
+import { pruneUnused } from "../oauth/clients.ts";
 import { mountOAuth } from "../oauth/routes.tsx";
 import { mountConnect } from "../web/connect.tsx";
 import { mountDeleteAccount } from "../web/delete-account.tsx";
@@ -57,6 +58,9 @@ export function buildApp(deps: Deps, mounts: Mount[] = []): App<AppState> {
   app.use(session<AppState>({
     secret: config.sessionSecret,
     store: new SessionTable(core.db),
+    // __Host-: only this host, over HTTPS, may set it. A sibling etok.me
+    // subdomain can't plant a session. (Plain HTTP in development can't.)
+    cookieName: config.production ? "__Host-sid" : "sid",
     maxAgeSeconds: 30 * 24 * 60 * 60,
     cookie: { secure: config.production, httpOnly: true, sameSite: "Lax", path: "/" },
   }));
@@ -83,6 +87,11 @@ export function buildApp(deps: Deps, mounts: Mount[] = []): App<AppState> {
     }
     if (config.production) ctx.header("Strict-Transport-Security", "max-age=31536000");
     return next();
+  });
+  app.use(async (ctx, next) => {
+    await next();
+    // At most hourly (it keeps its own clock): drop OAuth apps nobody connected with.
+    pruneUnused(core.db, core.now);
   });
   app.get("/healthz", (ctx) => ctx.json({ ok: true }));
 

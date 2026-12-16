@@ -124,8 +124,9 @@ written a day, 5 GB of storage, and 10 ms of CPU per request (a warm page took
   connection was last used).
 - The one write anyone can cause is registering an app (RFC 7591). That is
   capped site-wide at 100 an hour, counted from the table so restarts don't
-  reset it, and apps nobody connects with are dropped after a day: at most
-  about 10,000 written rows a day, deletes included.
+  reset it, and apps nobody connects with are dropped after a day. With index
+  writes and the later deletes, that is at most about 15,000 written rows a
+  day.
 - Lookups that run after every request use indexes that leave out deleted
   thoughts, and search rows are keyed by the thought's rowid. Tests count the
   rows workerd reads (`tests/worker/durable-db.test.ts`).
