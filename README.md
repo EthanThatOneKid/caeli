@@ -115,23 +115,27 @@ rather than bill: 100,000 requests, 5 million rows read and 100,000 rows
 written a day, 5 GB of storage, and 10 ms of CPU per request (a warm page took
 1 to 3 ms in the Node tests). To stay well inside them:
 
-- Reading writes almost nothing. Rate-limit counts live in the Durable
-  Object's memory. A session is saved only once something is put in it (the
-  start of a sign-in), then rewritten only when it changes
-  (`src/app/sessions.ts`). So page views and health checks write no rows, and
-  an assistant's call writes at most one a minute (when its connection was
-  last used).
-- What anyone can do that writes rows, starting a sign-in or registering an
-  app, has a site-wide hourly budget as well as each client's limit
-  (`src/app/build.ts`). However many addresses an attacker has, that spends at
-  most about 26,000 written rows a day; past it, new sign-ins wait an hour and
-  everything else keeps working. Registered apps nobody connects with are
-  dropped after a day.
+- Signed-out visitors write nothing. A sign-in in progress (GitHub's state,
+  an invite, an assistant's request to return to) waits in a short-lived
+  signed cookie (`src/web/pending-sign-in.ts`), and a session row is saved
+  only at sign-in, then rewritten only when it changes
+  (`src/app/sessions.ts`). Rate-limit counts live in the Durable Object's
+  memory. An assistant's call writes at most one row a minute (when its
+  connection was last used).
+- The one write anyone can cause is registering an app (RFC 7591). That is
+  capped site-wide at 100 an hour, counted from the table so restarts don't
+  reset it, and apps nobody connects with are dropped after a day: at most
+  about 10,000 written rows a day, deletes included.
 - Lookups that run after every request use indexes that leave out deleted
   thoughts, and search rows are keyed by the thought's rowid. Tests count the
   rows workerd reads (`tests/worker/durable-db.test.ts`).
 - Plain HTTP is redirected to HTTPS, and the app answers only on
   caeli.etok.me (no workers.dev address).
+
+App code can't protect the 100,000 requests a day: every request, even one
+answered 429, reaches the Worker. The per-client limits are in memory and
+start over when the object sleeps. A Cloudflare WAF rate-limiting rule on the
+zone (the free plan includes one) stops a flood before it counts.
 
 Logs keep Caeli's own line per request (method, path with invite tokens cut
 out, status, time) for 7 days. Cloudflare's invocation logs, which would add

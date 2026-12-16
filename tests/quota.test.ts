@@ -135,12 +135,14 @@ test("registered clients no one connected with are dropped after a day", () => {
   const ana = w.person("Ana");
   const now = () => w.core.now();
   const unused = register(w.core.db, now, { client_name: "Spam", redirect_uris: ["https://example.com/cb"] });
+  w.core.db.prepare(`INSERT INTO oauth_clients (client_id, kind, name, redirect_uris, created_at, refreshed_at)
+    VALUES ('https://x.example/meta', 'metadata', 'X', '[]', ?, ?)`).run(now(), now());
   const used = register(w.core.db, now, { client_name: "Claude", redirect_uris: ["https://example.com/cb"] });
   w.core.db.prepare(`INSERT INTO oauth_grants (id, client_id, person_id, resource, scope, created_at)
     VALUES ('g', ?, ?, 'r', 's', ?)`).run(used.clientId, ana, now());
   assertEquals(pruneUnused(w.core.db, now, true), 0, "a fresh client may still be connecting");
   w.tick(UNUSED_CLIENT_MS + 1);
-  assertEquals(pruneUnused(w.core.db, now, true), 1);
+  assertEquals(pruneUnused(w.core.db, now, true), 2, "registered and metadata clients alike");
   const left = w.core.db.prepare("SELECT client_id FROM oauth_clients ORDER BY client_id").all();
   assertEquals(left, [{ client_id: used.clientId }]);
   assert(unused.clientId !== used.clientId);

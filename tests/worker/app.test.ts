@@ -47,6 +47,35 @@ describe("worker", () => {
     await other.arrayBuffer();
   });
 
+  it("writes nothing for a signed-out sign-in start, invite or authorization request", async () => {
+    const count = () => runInDurableObject(stub(), (i: Caeli) => i.deps.core.db.prepare(
+      "SELECT (SELECT COUNT(*) FROM sessions) AS s, (SELECT COUNT(*) FROM oauth_clients WHERE kind = 'metadata') AS c",
+    ).get());
+    const before = await count();
+    const client = encodeURIComponent("https://client.example/meta.json");
+    const authorize = `/oauth/authorize?client_id=${client}&redirect_uri=${encodeURIComponent("https://client.example/cb")}`
+      + `&response_type=code&code_challenge=${"a".repeat(43)}&code_challenge_method=S256&state=s`;
+    for (const path of ["/auth/github", `/invite/${"a".repeat(43)}`, authorize]) {
+      const res = await SELF.fetch(`${ORIGIN}${path}`, { redirect: "manual" });
+      if (path === authorize) expect([res.status, res.headers.get("location")]).toEqual([302, "/sign-in"]);
+      await res.arrayBuffer();
+    }
+    const post = await SELF.fetch(`${ORIGIN}/oauth/authorize`, {
+      method: "POST", redirect: "manual",
+      headers: { origin: ORIGIN, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ query: authorize.split("?")[1]!, decision: "allow" }),
+    });
+    expect(post.status).toBe(302);
+    await post.arrayBuffer();
+    expect(await count()).toEqual(before);
+
+    // workerd has no redirect: "error"; a metadata document behind a redirect is still refused.
+    const movedClient = encodeURIComponent("https://client.example/moved.json");
+    const moved = await SELF.fetch(`${ORIGIN}${authorize.replace(client, movedClient)}`);
+    expect(moved.status).toBe(400);
+    expect(await moved.text()).toContain("metadata document didn");
+  });
+
   it("writes no session for visitors, assistants or health checks", async () => {
     const sessions = () =>
       runInDurableObject(stub(), (i: Caeli) => i.deps.core.db.prepare("SELECT COUNT(*) AS n FROM sessions").get());
@@ -61,22 +90,26 @@ describe("worker", () => {
     expect(tables).toEqual([]);
   });
 
-  it("caps client registrations site-wide, however many addresses send them", async () => {
+  it("caps client registrations site-wide, however many addresses send them, across restarts", async () => {
     const register = (i: number) => SELF.fetch(`${ORIGIN}/oauth/register`, {
       method: "POST",
       headers: { "content-type": "application/json", "cf-connecting-ip": `198.51.${Math.floor(i / 250)}.${i % 250}` },
       body: JSON.stringify({ client_name: "Bot", redirect_uris: ["https://example.com/cb"] }),
     });
     for (let i = 0; i < 100; i++) {
+      if (i === 50) await evictDurableObject(stub(), { webSockets: "close" });
       const res = await register(i);
       expect(res.status, `registration ${i + 1}`).toBe(201);
       await res.arrayBuffer();
     }
+    await evictDurableObject(stub(), { webSockets: "close" });
     const over = await register(100);
     expect(over.status).toBe(429);
     await over.arrayBuffer();
     // Everything else still works.
-    expect((await SELF.fetch(`${ORIGIN}/healthz`)).status).toBe(200);
+    const health = await SELF.fetch(`${ORIGIN}/healthz`);
+    expect(health.status).toBe(200);
+    await health.arrayBuffer();
   });
 
   it("refuses a live socket without a session", async () => {

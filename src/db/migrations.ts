@@ -95,6 +95,8 @@ export const migrations: string[] = [
   //   rows that matter. Deleted thoughts keep trashed_at, so the trash index
   //   leaves them out. job_state remembers how far the "hold ended"
   //   announcements have got, across restarts.
+  // - Signed-out visitors can register OAuth clients, so the registration
+  //   cap and the pruning of unused clients get indexes.
   // - Each search row takes its thought's rowid, so changing or removing a
   //   thought's words is a lookup, not a scan (thought_id is UNINDEXED).
   `
@@ -102,6 +104,12 @@ export const migrations: string[] = [
   DROP INDEX thoughts_trash;
   CREATE INDEX thoughts_in_trash ON thoughts(trashed_at) WHERE trashed_at IS NOT NULL AND purged_at IS NULL;
   CREATE TABLE job_state (name TEXT PRIMARY KEY, value INTEGER NOT NULL);
+
+  -- The site-wide registration cap counts recent rows; pruning unused
+  -- clients looks up their grants and codes.
+  CREATE INDEX oauth_clients_registered ON oauth_clients(kind, created_at);
+  CREATE INDEX oauth_grants_client ON oauth_grants(client_id);
+  CREATE INDEX oauth_codes_client ON oauth_codes(client_id);
 
   CREATE VIRTUAL TABLE thought_search_by_row USING fts5(words, thought_id UNINDEXED);
   INSERT INTO thought_search_by_row (rowid, words, thought_id)

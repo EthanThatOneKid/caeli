@@ -33,6 +33,13 @@ export function fakeGithub(accounts: GithubAccount[] = ACCOUNTS): (request: Requ
       const account = byLogin.get(login);
       return account ? json(account) : json({ message: "Bad credentials" }, 401);
     }
+    // An assistant's client metadata document (OAuth Client ID Metadata).
+    if (url.href === "https://client.example/meta.json") {
+      return json({ client_id: url.href, client_name: "Example", redirect_uris: ["https://client.example/cb"] });
+    }
+    if (url.href === "https://client.example/moved.json") {
+      return new Response(null, { status: 302, headers: { location: "https://client.example/meta.json" } });
+    }
     return new Response(`The test network has no ${url.host}`, { status: 502 });
   };
 }
